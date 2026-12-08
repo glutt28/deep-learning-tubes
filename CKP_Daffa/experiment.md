@@ -1,0 +1,6 @@
+- GPU: NVIDIA RTX 3050 Laptop 4 GB.
+- Dataset: CIFAR-10.
+- Epoch: 200.
+- Batch size: 128.
+- Optimizer: SGD.
+- Learning rate: 0,1.
