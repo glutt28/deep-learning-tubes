@@ -1,12 +1,23 @@
 # deep-learning-tubes
 
-## Setup & Run (CPU)
+## Setup & Run
+
+Pilih satu backend sesuai hardware: `cpu`, `cuda` (NVIDIA CUDA 13.2 upstream), `rocm-rdna2` (AMD ROCm 7.2 / gfx1030, Linux), atau `mps` (Apple Silicon, macOS).
 
 ### uv
 
 ```bash
-uv sync
-uv run python LMFRNet/main.py
+# 1. Sync (pilih salah satu)
+uv sync --extra cpu
+uv sync --extra cuda
+uv sync --extra rocm-rdna2
+uv sync --extra mps
+
+# 2. Run (gunakan --no-sync agar uv tidak me-reset extra yang sudah di-sync,
+#    atau sertakan --extra <backend> yang sama)
+uv run --no-sync python LMFRNet/main.py
+# atau:
+uv run --extra rocm-rdna2 python LMFRNet/main.py
 ```
 
 ### pip
@@ -14,7 +25,13 @@ uv run python LMFRNet/main.py
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+
+# Pilih salah satu:
+pip install -r requirements.txt             # CPU
+pip install -r requirements-cuda.txt        # NVIDIA CUDA 13.2 upstream
+pip install -r requirements-rocm-rdna2.txt  # AMD ROCm 7.2 / RDNA2 (Linux)
+pip install -r requirements-mps.txt         # Apple Silicon MPS (macOS)
+
 python LMFRNet/main.py
 ```
 
@@ -28,7 +45,7 @@ python LMFRNet/main.py --resume
 ### Cek FLOPs & Parameter
 
 ```bash
-uv run python LMFRNet/OurLMFRNet.py
+uv run --no-sync python LMFRNet/OurLMFRNet.py
 ```
 
 ## Attribution

@@ -6,9 +6,54 @@ readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "numpy",
+]
+
+[project.optional-dependencies]
+cpu = [
     "thop",
-    "torch",
-    "torchvision",
+    "torch==2.14.1",
+    "torchvision==0.29.1",
+]
+cuda = [
+    "thop",
+    "torch==2.14.1 ; sys_platform == 'linux' or sys_platform == 'win32'",
+    "torchvision==0.29.1 ; sys_platform == 'linux' or sys_platform == 'win32'",
+]
+rocm-rdna2 = [
+    "thop",
+    "torch==2.14.1 ; sys_platform == 'linux'",
+    "torchvision==0.29.1 ; sys_platform == 'linux'",
+    "triton-rocm ; sys_platform == 'linux'",
+]
+mps = [
+    "thop",
+    "torch==2.14.1 ; sys_platform == 'darwin'",
+    "torchvision==0.29.1 ; sys_platform == 'darwin'",
+]
+
+[tool.uv]
+conflicts = [
+    [
+        { extra = "cpu" },
+        { extra = "cuda" },
+        { extra = "rocm-rdna2" },
+        { extra = "mps" },
+    ],
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu132", extra = "cuda", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-rocm72", extra = "rocm-rdna2", marker = "sys_platform == 'linux'" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu132", extra = "cuda", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-rocm72", extra = "rocm-rdna2", marker = "sys_platform == 'linux'" },
+]
+triton-rocm = [
+    { index = "pytorch-rocm72", extra = "rocm-rdna2", marker = "sys_platform == 'linux'" },
 ]
 
 [[tool.uv.index]]
@@ -16,6 +61,12 @@ name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }
-torchvision = { index = "pytorch-cpu" }
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-rocm72"
+url = "https://download.pytorch.org/whl/rocm7.2"
+explicit = true
