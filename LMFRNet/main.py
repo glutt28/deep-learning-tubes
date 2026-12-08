@@ -10,9 +10,14 @@ import torchvision.transforms as transforms
 import os
 import argparse
 
-from OurLMFRNet import *
-from .utils import progress_bar
-from .util.cutout import Cutout
+try:
+    from .OurLMFRNet import *
+    from .utils import progress_bar
+    from .util.cutout import Cutout
+except ImportError:
+    from OurLMFRNet import *
+    from utils import progress_bar
+    from util.cutout import Cutout
 
 # To express gratitude for the following code:
 # https://github.com/kuangliu/pytorch-cifar/tree/master
@@ -22,6 +27,10 @@ parser = argparse.ArgumentParser(description='PyTorch CIFAR10 Training')
 parser.add_argument('--lr', default=0.1, type=float, help='learning rate')
 parser.add_argument('--resume', '-r', action='store_true',
                     help='resume from checkpoint')
+parser.add_argument('--data-dir', default='./data', type=str,
+                    help='directory to store/load CIFAR-10 dataset')
+parser.add_argument('--checkpoint-dir', default='./checkpoint', type=str,
+                    help='directory to save/load model checkpoints')
 args = parser.parse_args()
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -43,7 +52,7 @@ transform_test = transforms.Compose([
     transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
 ])
 
-path = '/root/autodl-tmp/data-cifar10'
+path = args.data_dir
 
 trainset = torchvision.datasets.CIFAR10(
     root=path, train=True, download=True, transform=transform_train)
@@ -69,8 +78,8 @@ if device == 'cuda':
 if args.resume:
     # Load checkpoint.
     print('==> Resuming from checkpoint..')
-    assert os.path.isdir('checkpoint'), 'Error: no checkpoint directory found!'
-    checkpoint = torch.load('./checkpoint/ckpt.pth')
+    assert os.path.isdir(args.checkpoint_dir), 'Error: no checkpoint directory found!'
+    checkpoint = torch.load(os.path.join(args.checkpoint_dir, 'ckpt.pth'))
     net.load_state_dict(checkpoint['net'])
     best_acc = checkpoint['acc']
     start_epoch = checkpoint['epoch']
@@ -134,9 +143,9 @@ def test(epoch):
             'acc': acc,
             'epoch': epoch,
         }
-        if not os.path.isdir('checkpoint'):
-            os.mkdir('checkpoint')
-        torch.save(state, './checkpoint/ckpt.pth')
+        if not os.path.isdir(args.checkpoint_dir):
+            os.makedirs(args.checkpoint_dir, exist_ok=True)
+        torch.save(state, os.path.join(args.checkpoint_dir, 'ckpt.pth'))
         best_acc = acc
 
 
