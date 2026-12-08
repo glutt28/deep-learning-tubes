@@ -15,11 +15,8 @@ uv sync --extra mps
 ```
 
 ```bash
-# 2. Run (gunakan --no-sync agar uv tidak me-reset extra yang sudah di-sync,
-#    atau sertakan --extra <backend> yang sama)
+# 2. Run (gunakan --no-sync agar uv memakai extra yang sudah di-sync)
 uv run --no-sync python LMFRNet/main.py
-# atau:
-uv run --extra rocm-rdna2 python LMFRNet/main.py
 ```
 
 ### pip
