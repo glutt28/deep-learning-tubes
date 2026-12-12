@@ -30,7 +30,6 @@ data/
 datasets/
 checkpoint/
 checkpoints/
-*.pth
 *.pt
 *.ckpt
 *.onnx
