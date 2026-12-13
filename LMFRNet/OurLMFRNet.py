@@ -127,9 +127,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='LMFRNet FLOPs & Params Profiler')
     parser.add_argument('--act', default='relu', choices=['relu', 'silu'],
                         help='activation function (default: relu)')
+    parser.add_argument('--num-classes', default=10, type=int,
+                        help='number of output classes (default: 10)')
     args = parser.parse_args()
 
-    model = LMFRNet(act=args.act)
+    model = LMFRNet(num_classes=args.num_classes, act=args.act)
 
     from thop import profile
     input_shape = (1, 3, 32, 32)

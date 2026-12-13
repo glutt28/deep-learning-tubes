@@ -5,6 +5,7 @@ description = "Deep Learning project"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
+    "matplotlib",
     "numpy",
 ]
 
