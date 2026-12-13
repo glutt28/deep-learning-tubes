@@ -31,6 +31,8 @@ parser.add_argument('--data-dir', default='./data', type=str,
                     help='directory to store/load CIFAR-10 dataset')
 parser.add_argument('--checkpoint-dir', default='./checkpoint', type=str,
                     help='directory to save/load model checkpoints')
+parser.add_argument('--act', default='relu', choices=['relu', 'silu'],
+                    help='activation function (default: relu)')
 args = parser.parse_args()
 
 if torch.cuda.is_available():
@@ -73,8 +75,8 @@ classes = ('plane', 'car', 'bird', 'cat', 'deer',
            'dog', 'frog', 'horse', 'ship', 'truck')
 
 # Model
-print('==> Building model..')
-net = LMFRNet()
+print(f'==> Building model (act={args.act})..')
+net = LMFRNet(act=args.act)
 net = net.to(device)
 if device == 'cuda':
     net = torch.nn.DataParallel(net)
@@ -85,6 +87,11 @@ if args.resume:
     print('==> Resuming from checkpoint..')
     assert os.path.isdir(args.checkpoint_dir), 'Error: no checkpoint directory found!'
     checkpoint = torch.load(os.path.join(args.checkpoint_dir, 'ckpt.pth'))
+    ckpt_act = checkpoint.get('act', 'relu')
+    if ckpt_act != args.act:
+        raise ValueError(
+            f"Checkpoint activation '{ckpt_act}' does not match --act '{args.act}'."
+        )
     net.load_state_dict(checkpoint['net'])
     best_acc = checkpoint['acc']
     start_epoch = checkpoint['epoch']
@@ -147,6 +154,7 @@ def test(epoch):
             'net': net.state_dict(),
             'acc': acc,
             'epoch': epoch,
+            'act': args.act,
         }
         if not os.path.isdir(args.checkpoint_dir):
             os.makedirs(args.checkpoint_dir, exist_ok=True)
