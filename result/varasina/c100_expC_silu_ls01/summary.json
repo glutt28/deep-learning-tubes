@@ -1,0 +1,20 @@
+{
+  "dataset": "cifar100",
+  "num_classes": 100,
+  "act": "silu",
+  "label_smoothing": 0.1,
+  "lr": 0.1,
+  "batch_size": 128,
+  "epochs": 200,
+  "cutout_length": 8,
+  "seed": 42,
+  "params": 562652,
+  "best_epoch": 187,
+  "best_top1": 75.51,
+  "best_top5": 93.44,
+  "best_test_loss": 0.968564,
+  "final_test_top1": 75.51,
+  "final_test_top5": 93.61,
+  "final_test_loss": 0.964242,
+  "total_time_sec": 3827.58
+}

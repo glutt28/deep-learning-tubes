@@ -1,0 +1,11 @@
+true_class,pred_class,count
+oak_tree,maple_tree,21
+boy,girl,20
+girl,woman,19
+bus,streetcar,15
+maple_tree,oak_tree,15
+woman,girl,15
+oak_tree,pine_tree,13
+man,boy,13
+girl,boy,13
+bowl,plate,12
