@@ -4,6 +4,7 @@ BASELINE_DEFAULTS = {
     'dataset': 'cifar10',
     'conv': 'standard',
     'act': 'relu',
+    'growth_rate': [24, 24, 24, 24],
     'se': False,
     'se_reduction': 16,
     'label_smoothing': 0.0,
@@ -129,21 +130,55 @@ EXPERIMENTS = {
         'label_smoothing': 0.1,
         'cutout_length': 16,
     },
+    'c10-gr16': {
+        'description': 'CIFAR-10 with reduced growth_rate=16 (~50% fewer params)',
+        'dataset': 'cifar10',
+        'conv': 'standard',
+        'act': 'relu',
+        'growth_rate': [16, 16, 16, 16],
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c100-gr16': {
+        'description': 'CIFAR-100 with reduced growth_rate=16 (~50% fewer params, Cutout 16px)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'growth_rate': [16, 16, 16, 16],
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c100-gr16-ls': {
+        'description': 'CIFAR-100 with growth_rate=16 + Label Smoothing (0.1)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'growth_rate': [16, 16, 16, 16],
+        'label_smoothing': 0.1,
+        'cutout_length': 16,
+    },
 }
+
+
+def format_growth_rate(gr) -> str:
+    if not gr:
+        return '24'
+    return str(gr[0]) if len(set(gr)) == 1 else ','.join(str(x) for x in gr)
 
 
 def format_experiments_table() -> str:
     header = (
         f"{'Experiment':24s} | {'Dataset':8s} | {'Conv':9s} | "
-        f"{'Act':4s} | {'SE':3s} | {'LS':4s} | {'Cutout':6s} | Description"
+        f"{'Act':4s} | {'GR':4s} | {'SE':3s} | {'LS':4s} | {'Cutout':6s} | Description"
     )
     sep = '-' * len(header)
     lines = [header, sep]
     for name, cfg in EXPERIMENTS.items():
         se_flag = 'yes' if cfg.get('se', False) else 'no'
+        gr_str = format_growth_rate(cfg.get('growth_rate', [24, 24, 24, 24]))
         lines.append(
             f"{name:24s} | {cfg['dataset']:8s} | {cfg['conv']:9s} | "
-            f"{cfg['act']:4s} | {se_flag:3s} | {cfg['label_smoothing']:4.1f} | "
+            f"{cfg['act']:4s} | {gr_str:>4s} | {se_flag:3s} | {cfg['label_smoothing']:4.1f} | "
             f"{str(cfg['cutout_length']):>6s} | {cfg['description']}"
         )
     return '\n'.join(lines)

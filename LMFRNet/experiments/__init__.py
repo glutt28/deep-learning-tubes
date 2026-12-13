@@ -17,6 +17,27 @@ except ImportError:
 CONV_TYPES = ('standard', 'depthwise')
 
 
+def normalize_growth_rate(growth_rate):
+    """Normalize growth_rate to a 4-stage list of ints divisible by 4."""
+    if growth_rate is None:
+        return [24, 24, 24, 24]
+    if isinstance(growth_rate, int):
+        gr = [growth_rate] * 4
+    else:
+        gr = [int(g) for g in growth_rate]
+        if len(gr) == 1:
+            gr = gr * 4
+        elif len(gr) != 4:
+            raise ValueError(
+                f"growth_rate must have 1 or 4 integers, got {len(gr)}: {gr}"
+            )
+    if any(g <= 0 or g % 4 != 0 for g in gr):
+        raise ValueError(
+            f"Each growth_rate value must be a positive multiple of 4, got {gr}"
+        )
+    return gr
+
+
 def apply_experiment_preset(args):
     """Fill unset CLI arguments from --experiment preset, then baseline defaults.
 
@@ -31,7 +52,10 @@ def apply_experiment_preset(args):
 
     for key, fallback in BASELINE_DEFAULTS.items():
         if getattr(args, key, None) is None:
-            setattr(args, key, preset.get(key, fallback))
+            val = preset.get(key, fallback)
+            setattr(args, key, list(val) if isinstance(val, list) else val)
+
+    args.growth_rate = normalize_growth_rate(args.growth_rate)
 
     if getattr(args, 'checkpoint_dir', None) is None:
         if getattr(args, 'experiment', None):
@@ -42,9 +66,10 @@ def apply_experiment_preset(args):
     return args
 
 
-def build_model(num_classes=10, act='relu', conv='standard', se=False, se_reduction=16):
+def build_model(num_classes=10, act='relu', conv='standard', se=False, se_reduction=16, growth_rate=None):
     """Build baseline LMFRNet and apply optional architectural modifiers."""
-    model = LMFRNet(num_classes=num_classes, act=act)
+    gr = normalize_growth_rate(growth_rate)
+    model = LMFRNet(growth_rate=gr, num_classes=num_classes, act=act)
     if conv == 'depthwise':
         model = apply_depthwise(model, act=act)
     elif conv != 'standard':
@@ -65,4 +90,5 @@ __all__ = [
     'apply_se',
     'build_model',
     'format_experiments_table',
+    'normalize_growth_rate',
 ]

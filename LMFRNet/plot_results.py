@@ -147,19 +147,21 @@ def print_summary_table(exp_dirs):
     if not entries:
         return
 
-    print('\n' + '=' * 120)
-    print(f"{'Experiment':28s} | {'Dataset':8s} | {'Conv':9s} | {'Act':4s} | {'SE':3s} | {'LS':4s} | {'Params':>9s} | {'Top-1':>7s} | {'Top-5':>7s} | {'Best Ep':>7s}")
-    print('-' * 120)
+    print('\n' + '=' * 127)
+    print(f"{'Experiment':28s} | {'Dataset':8s} | {'Conv':9s} | {'Act':4s} | {'GR':4s} | {'SE':3s} | {'LS':4s} | {'Params':>9s} | {'Top-1':>7s} | {'Top-5':>7s} | {'Best Ep':>7s}")
+    print('-' * 127)
     for name, s in entries:
         se_flag = 'yes' if s.get('se', False) else 'no'
+        gr = s.get('growth_rate', [24, 24, 24, 24])
+        gr_str = str(gr[0]) if isinstance(gr, list) and len(set(gr)) == 1 else (','.join(str(x) for x in gr) if isinstance(gr, list) else str(gr))
         print(
             f"{name:28s} | {s.get('dataset', '-'):8s} | {str(s.get('conv', 'standard')):9s} | "
-            f"{str(s.get('act', '-')).upper():4s} | {se_flag:3s} | "
+            f"{str(s.get('act', '-')).upper():4s} | {gr_str:>4s} | {se_flag:3s} | "
             f"{float(s.get('label_smoothing', 0.0)):4.2f} | {int(s.get('params', 0)):>9,d} | "
             f"{float(s.get('best_top1', 0.0)):6.2f}% | {float(s.get('best_top5', 0.0)):6.2f}% | "
             f"{int(s.get('best_epoch', -1)):>7d}"
         )
-    print('=' * 120)
+    print('=' * 127)
 
 
 def main():
