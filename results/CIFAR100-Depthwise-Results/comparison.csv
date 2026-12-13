@@ -1,0 +1,3 @@
+model,epochs,parameters,macs_conv_linear,best_test_acc_pct,best_epoch,final_test_acc_pct,final_train_acc_pct,final_test_loss,final_train_loss,total_logged_seconds,mean_epoch_seconds
+Original,200,562652,51854976,76.500000,188,76.440000,93.500000,0.857000,0.263000,8223.000000,41.115000
+Depthwise,200,531224,43725600,75.840000,195,75.810000,91.918000,0.893591,0.308141,9145.717051,45.728585

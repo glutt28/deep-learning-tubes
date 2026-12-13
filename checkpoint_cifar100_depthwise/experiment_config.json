@@ -1,0 +1,62 @@
+{
+  "model": "LMFRNetDepthwise",
+  "conv": "depthwise",
+  "macs_conv_linear": 43725600,
+  "block_config": [
+    3,
+    4,
+    8,
+    3
+  ],
+  "total_mf_blocks": 18,
+  "growth_rate": [
+    24,
+    24,
+    24,
+    24
+  ],
+  "num_init_features": 32,
+  "bottleneck_width": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "num_classes": 100,
+  "parameters": 531224,
+  "dataset": "CIFAR-100",
+  "normalization": {
+    "mean": [
+      0.5071,
+      0.4867,
+      0.4408
+    ],
+    "std": [
+      0.2675,
+      0.2565,
+      0.2761
+    ]
+  },
+  "epochs": 200,
+  "initial_lr": 0.1,
+  "seed": 42,
+  "batch_size": 128,
+  "test_batch_size": 100,
+  "optimizer": "SGD",
+  "momentum": 0.9,
+  "weight_decay": 0.0005,
+  "scheduler": "CosineAnnealingLR",
+  "augmentation": [
+    "RandomCrop(32,padding=4)",
+    "RandomHorizontalFlip",
+    "Normalize",
+    "Cutout(1,16)"
+  ],
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "torch_version": "2.11.0+cu128",
+  "torchvision_version": "0.26.0+cu128",
+  "python_version": "3.13.0",
+  "cuda_version": "12.8",
+  "cudnn_benchmark": true,
+  "workers": 2
+}
