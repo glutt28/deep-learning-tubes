@@ -16,11 +16,23 @@ import argparse
 import numpy as np
 
 try:
-    from .OurLMFRNet import LMFRNet
+    from .experiments import (
+        CONV_TYPES,
+        EXPERIMENTS,
+        apply_experiment_preset,
+        build_model,
+        format_experiments_table,
+    )
     from .utils import progress_bar
     from .util.cutout import Cutout
 except ImportError:
-    from OurLMFRNet import LMFRNet
+    from experiments import (
+        CONV_TYPES,
+        EXPERIMENTS,
+        apply_experiment_preset,
+        build_model,
+        format_experiments_table,
+    )
     from utils import progress_bar
     from util.cutout import Cutout
 
@@ -61,18 +73,24 @@ def set_seed(seed):
 
 def parse_args():
     parser = argparse.ArgumentParser(description='PyTorch CIFAR-10 / CIFAR-100 Training')
+    parser.add_argument('--experiment', default=None, choices=list(EXPERIMENTS.keys()),
+                        help='named experiment preset template (explicit flags override preset)')
+    parser.add_argument('--list-experiments', action='store_true',
+                        help='list available --experiment presets and exit')
     parser.add_argument('--lr', default=0.1, type=float, help='learning rate')
     parser.add_argument('--resume', '-r', action='store_true',
                         help='resume from checkpoint')
     parser.add_argument('--data-dir', default='./data', type=str,
                         help='directory to store/load dataset')
-    parser.add_argument('--checkpoint-dir', default='./checkpoint', type=str,
+    parser.add_argument('--checkpoint-dir', default=None, type=str,
                         help='directory to save/load model checkpoints and logs')
-    parser.add_argument('--dataset', default='cifar10', choices=['cifar10', 'cifar100'],
+    parser.add_argument('--dataset', default=None, choices=['cifar10', 'cifar100'],
                         help='dataset to train on (default: cifar10)')
-    parser.add_argument('--act', default='relu', choices=['relu', 'silu'],
+    parser.add_argument('--conv', default=None, choices=list(CONV_TYPES),
+                        help='3x3 convolution type in MMConv (default: standard)')
+    parser.add_argument('--act', default=None, choices=['relu', 'silu'],
                         help='activation function (default: relu)')
-    parser.add_argument('--label-smoothing', default=0.0, type=float,
+    parser.add_argument('--label-smoothing', default=None, type=float,
                         help='label smoothing for training CrossEntropyLoss (default: 0.0)')
     parser.add_argument('--epochs', default=200, type=int,
                         help='total number of training epochs (default: 200)')
@@ -84,7 +102,11 @@ def parse_args():
                         help='random seed for reproducibility (default: 42)')
     parser.add_argument('--plot', action='store_true',
                         help='generate charts from saved text outputs after training finishes')
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.list_experiments:
+        print(format_experiments_table())
+        sys.exit(0)
+    return apply_experiment_preset(args)
 
 
 def get_device():
@@ -261,8 +283,11 @@ def main():
     trainloader, testloader, classes, cutout_length = build_dataloaders(args, ds_cfg)
 
     # Model
-    print(f'==> Building model (dataset={args.dataset}, act={args.act}, label_smoothing={args.label_smoothing})..')
-    net = LMFRNet(num_classes=ds_cfg['num_classes'], act=args.act)
+    print(
+        f'==> Building model (dataset={args.dataset}, conv={args.conv}, '
+        f'act={args.act}, label_smoothing={args.label_smoothing})..'
+    )
+    net = build_model(num_classes=ds_cfg['num_classes'], act=args.act, conv=args.conv)
     n_params = sum(p.numel() for p in net.parameters())
     net = net.to(device)
     if device == 'cuda':
@@ -300,6 +325,11 @@ def main():
         if ckpt_dataset != args.dataset:
             raise ValueError(
                 f"Checkpoint dataset '{ckpt_dataset}' does not match --dataset '{args.dataset}'."
+            )
+        ckpt_conv = checkpoint.get('conv', 'standard')
+        if ckpt_conv != args.conv:
+            raise ValueError(
+                f"Checkpoint conv '{ckpt_conv}' does not match --conv '{args.conv}'."
             )
 
         net.load_state_dict(checkpoint['net'])
@@ -344,6 +374,7 @@ def main():
                 'acc': best_acc,
                 'top5': best_top5,
                 'epoch': epoch,
+                'conv': args.conv,
                 'act': args.act,
                 'dataset': args.dataset,
                 'label_smoothing': args.label_smoothing,
@@ -360,6 +391,7 @@ def main():
             'best_top5': best_top5,
             'best_epoch': best_epoch,
             'epoch': epoch,
+            'conv': args.conv,
             'act': args.act,
             'dataset': args.dataset,
             'label_smoothing': args.label_smoothing,
@@ -391,8 +423,10 @@ def main():
         save_class_analysis(args.checkpoint_dir, classes, targets, preds)
 
     summary = {
+        'experiment': args.experiment,
         'dataset': args.dataset,
         'num_classes': ds_cfg['num_classes'],
+        'conv': args.conv,
         'act': args.act,
         'label_smoothing': args.label_smoothing,
         'lr': args.lr,

@@ -1,0 +1,116 @@
+"""Declarative experiment preset templates for LMFRNet."""
+
+BASELINE_DEFAULTS = {
+    'dataset': 'cifar10',
+    'conv': 'standard',
+    'act': 'relu',
+    'label_smoothing': 0.0,
+    'cutout_length': None,  # Auto per dataset: 16 (cifar10), 8 (cifar100)
+}
+
+EXPERIMENTS = {
+    'c10-baseline': {
+        'description': 'CIFAR-10 paper baseline (ReLU, standard conv)',
+        'dataset': 'cifar10',
+        'conv': 'standard',
+        'act': 'relu',
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c10-silu': {
+        'description': 'CIFAR-10 with Full SiLU activation',
+        'dataset': 'cifar10',
+        'conv': 'standard',
+        'act': 'silu',
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c10-ls': {
+        'description': 'CIFAR-10 with Label Smoothing (0.1)',
+        'dataset': 'cifar10',
+        'conv': 'standard',
+        'act': 'relu',
+        'label_smoothing': 0.1,
+        'cutout_length': 16,
+    },
+    'c10-silu-ls': {
+        'description': 'CIFAR-10 with SiLU + Label Smoothing (0.1)',
+        'dataset': 'cifar10',
+        'conv': 'standard',
+        'act': 'silu',
+        'label_smoothing': 0.1,
+        'cutout_length': 16,
+    },
+    'c100-baseline': {
+        'description': 'CIFAR-100 baseline (ReLU, Cutout 8px)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'label_smoothing': 0.0,
+        'cutout_length': 8,
+    },
+    'c100-ls': {
+        'description': 'CIFAR-100 Exp A: ReLU + Label Smoothing (0.1)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'label_smoothing': 0.1,
+        'cutout_length': 8,
+    },
+    'c100-silu': {
+        'description': 'CIFAR-100 Exp B: Full SiLU activation',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'silu',
+        'label_smoothing': 0.0,
+        'cutout_length': 8,
+    },
+    'c100-silu-ls': {
+        'description': 'CIFAR-100 Exp C: SiLU + Label Smoothing (0.1)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'silu',
+        'label_smoothing': 0.1,
+        'cutout_length': 8,
+    },
+    'c100-depthwise': {
+        'description': 'CIFAR-100 Depthwise Separable 3x3 (ReLU, Cutout 16px)',
+        'dataset': 'cifar100',
+        'conv': 'depthwise',
+        'act': 'relu',
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c100-depthwise-ls': {
+        'description': 'CIFAR-100 Depthwise Separable 3x3 + Label Smoothing (0.1)',
+        'dataset': 'cifar100',
+        'conv': 'depthwise',
+        'act': 'relu',
+        'label_smoothing': 0.1,
+        'cutout_length': 16,
+    },
+    'c100-depthwise-silu-ls': {
+        'description': 'CIFAR-100 Depthwise + SiLU + Label Smoothing (0.1)',
+        'dataset': 'cifar100',
+        'conv': 'depthwise',
+        'act': 'silu',
+        'label_smoothing': 0.1,
+        'cutout_length': 16,
+    },
+}
+
+
+def format_experiments_table() -> str:
+    header = (
+        f"{'Experiment':24s} | {'Dataset':8s} | {'Conv':9s} | "
+        f"{'Act':4s} | {'LS':4s} | {'Cutout':6s} | Description"
+    )
+    sep = '-' * len(header)
+    lines = [header, sep]
+    for name, cfg in EXPERIMENTS.items():
+        lines.append(
+            f"{name:24s} | {cfg['dataset']:8s} | {cfg['conv']:9s} | "
+            f"{cfg['act']:4s} | {cfg['label_smoothing']:4.1f} | "
+            f"{str(cfg['cutout_length']):>6s} | {cfg['description']}"
+        )
+    return '\n'.join(lines)
