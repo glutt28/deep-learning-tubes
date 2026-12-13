@@ -35,6 +35,7 @@ checkpoints/
 *.ckpt
 *.onnx
 *.h5
+!result/**
 
 # Logs & experiment tracking
 logs/
