@@ -1,0 +1,29 @@
+{
+  "name": "cifar100_expA_label_smoothing",
+  "dataset": "CIFAR-100",
+  "params": 562652,
+  "params_m": 0.563,
+  "best_epoch": 199,
+  "test_loss": 0.9919,
+  "test_acc": 75.96,
+  "test_top5": 93.05,
+  "paper_acc": 75.82,
+  "ratio_pct": 100.18,
+  "status": "TERCAPAI (>= 95%)",
+  "total_minutes": 142.34,
+  "config": {
+    "name": "cifar100_expA_label_smoothing",
+    "epochs": 200,
+    "batch_size": 128,
+    "eval_batch_size": 100,
+    "lr": 0.1,
+    "momentum": 0.9,
+    "weight_decay": 0.0005,
+    "use_cutout": true,
+    "cutout_length": 8,
+    "activation": "relu",
+    "label_smoothing": 0.1,
+    "use_amp": true,
+    "seed": 42
+  }
+}
