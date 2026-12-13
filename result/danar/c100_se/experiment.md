@@ -14,12 +14,12 @@
 
 ## Hasil
 
-|Model|Parameter|Akurasi akhir|Akurasi terbaik|
-|-|-|-|-|
-|Baseline|562.652|76,44%|76,50%|
-|Baseline + SE|615.659|76,69%|76,80%|
+| Model | Parameter | Akurasi akhir | Akurasi terbaik |
+| :--- | :---: | :---: | :---: |
+| Baseline | 562.652 | 76,44% | 76,50% |
+| Baseline + SE | 615.659 | 76,69% | 76,80% |
 
-Baseline: `result/daffa/cifar100-depthwise/history\_original.csv`.
+Baseline: `result/daffa/cifar100-depthwise/history_original.csv`.
 
 Selisih +0,25 poin dari satu seed, belum cukup untuk menyimpulkan bahwa SE meningkatkan akurasi.
 
@@ -27,5 +27,6 @@ Selisih +0,25 poin dari satu seed, belum cukup untuk menyimpulkan bahwa SE menin
 
 Dari root repo:
 
-&#x20;   python result/danar/c100\_se/experiments.py --exp se --dataset cifar100 --repo .
-
+```bash
+uv run --no-sync python LMFRNet/main.py --experiment c100-se --checkpoint-dir ./result/danar/c100_se
+```

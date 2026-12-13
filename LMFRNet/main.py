@@ -90,6 +90,10 @@ def parse_args():
                         help='3x3 convolution type in MMConv (default: standard)')
     parser.add_argument('--act', default=None, choices=['relu', 'silu'],
                         help='activation function (default: relu)')
+    parser.add_argument('--se', default=None, action=argparse.BooleanOptionalAction,
+                        help='insert Squeeze-and-Excitation blocks after transition layers (default: False)')
+    parser.add_argument('--se-reduction', default=None, type=int,
+                        help='SE bottleneck reduction ratio (default: 16)')
     parser.add_argument('--label-smoothing', default=None, type=float,
                         help='label smoothing for training CrossEntropyLoss (default: 0.0)')
     parser.add_argument('--epochs', default=200, type=int,
@@ -285,9 +289,15 @@ def main():
     # Model
     print(
         f'==> Building model (dataset={args.dataset}, conv={args.conv}, '
-        f'act={args.act}, label_smoothing={args.label_smoothing})..'
+        f'act={args.act}, se={args.se}, label_smoothing={args.label_smoothing})..'
     )
-    net = build_model(num_classes=ds_cfg['num_classes'], act=args.act, conv=args.conv)
+    net = build_model(
+        num_classes=ds_cfg['num_classes'],
+        act=args.act,
+        conv=args.conv,
+        se=args.se,
+        se_reduction=args.se_reduction,
+    )
     n_params = sum(p.numel() for p in net.parameters())
     net = net.to(device)
     if device == 'cuda':
@@ -330,6 +340,11 @@ def main():
         if ckpt_conv != args.conv:
             raise ValueError(
                 f"Checkpoint conv '{ckpt_conv}' does not match --conv '{args.conv}'."
+            )
+        ckpt_se = checkpoint.get('se', False)
+        if ckpt_se != args.se:
+            raise ValueError(
+                f"Checkpoint se '{ckpt_se}' does not match --se '{args.se}'."
             )
 
         net.load_state_dict(checkpoint['net'])
@@ -376,6 +391,8 @@ def main():
                 'epoch': epoch,
                 'conv': args.conv,
                 'act': args.act,
+                'se': args.se,
+                'se_reduction': args.se_reduction,
                 'dataset': args.dataset,
                 'label_smoothing': args.label_smoothing,
             }
@@ -393,6 +410,8 @@ def main():
             'epoch': epoch,
             'conv': args.conv,
             'act': args.act,
+            'se': args.se,
+            'se_reduction': args.se_reduction,
             'dataset': args.dataset,
             'label_smoothing': args.label_smoothing,
             'elapsed_sec': elapsed_prev + (time.time() - t0_all),
@@ -428,6 +447,8 @@ def main():
         'num_classes': ds_cfg['num_classes'],
         'conv': args.conv,
         'act': args.act,
+        'se': args.se,
+        'se_reduction': args.se_reduction if args.se else None,
         'label_smoothing': args.label_smoothing,
         'lr': args.lr,
         'batch_size': args.batch_size,

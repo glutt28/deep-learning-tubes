@@ -4,6 +4,8 @@ BASELINE_DEFAULTS = {
     'dataset': 'cifar10',
     'conv': 'standard',
     'act': 'relu',
+    'se': False,
+    'se_reduction': 16,
     'label_smoothing': 0.0,
     'cutout_length': None,  # Auto per dataset: 16 (cifar10), 8 (cifar100)
 }
@@ -97,20 +99,51 @@ EXPERIMENTS = {
         'label_smoothing': 0.1,
         'cutout_length': 16,
     },
+    'c10-se': {
+        'description': 'CIFAR-10 with Squeeze-and-Excitation (reduction=16)',
+        'dataset': 'cifar10',
+        'conv': 'standard',
+        'act': 'relu',
+        'se': True,
+        'se_reduction': 16,
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c100-se': {
+        'description': 'CIFAR-100 with Squeeze-and-Excitation (reduction=16, Cutout 16px)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'se': True,
+        'se_reduction': 16,
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c100-se-ls': {
+        'description': 'CIFAR-100 with SE (reduction=16) + Label Smoothing (0.1)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'se': True,
+        'se_reduction': 16,
+        'label_smoothing': 0.1,
+        'cutout_length': 16,
+    },
 }
 
 
 def format_experiments_table() -> str:
     header = (
         f"{'Experiment':24s} | {'Dataset':8s} | {'Conv':9s} | "
-        f"{'Act':4s} | {'LS':4s} | {'Cutout':6s} | Description"
+        f"{'Act':4s} | {'SE':3s} | {'LS':4s} | {'Cutout':6s} | Description"
     )
     sep = '-' * len(header)
     lines = [header, sep]
     for name, cfg in EXPERIMENTS.items():
+        se_flag = 'yes' if cfg.get('se', False) else 'no'
         lines.append(
             f"{name:24s} | {cfg['dataset']:8s} | {cfg['conv']:9s} | "
-            f"{cfg['act']:4s} | {cfg['label_smoothing']:4.1f} | "
+            f"{cfg['act']:4s} | {se_flag:3s} | {cfg['label_smoothing']:4.1f} | "
             f"{str(cfg['cutout_length']):>6s} | {cfg['description']}"
         )
     return '\n'.join(lines)
