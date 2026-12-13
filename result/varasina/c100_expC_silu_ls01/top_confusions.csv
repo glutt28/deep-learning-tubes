@@ -1,0 +1,11 @@
+true_class,pred_class,count
+oak_tree,maple_tree,20
+maple_tree,oak_tree,16
+woman,girl,14
+dolphin,shark,14
+willow_tree,maple_tree,14
+boy,baby,14
+couch,bed,13
+plate,bowl,13
+cloud,sea,12
+boy,girl,12
