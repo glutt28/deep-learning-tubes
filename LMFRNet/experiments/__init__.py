@@ -38,6 +38,18 @@ def normalize_growth_rate(growth_rate):
     return gr
 
 
+def normalize_block_config(block_config):
+    """Normalize block_config to a 4-stage list of positive ints."""
+    if block_config is None:
+        return [3, 4, 8, 3]
+    bc = [int(b) for b in block_config]
+    if len(bc) != 4 or any(b <= 0 for b in bc):
+        raise ValueError(
+            f"block_config must be 4 positive integers, got {bc}"
+        )
+    return bc
+
+
 def apply_experiment_preset(args):
     """Fill unset CLI arguments from --experiment preset, then baseline defaults.
 
@@ -56,6 +68,7 @@ def apply_experiment_preset(args):
             setattr(args, key, list(val) if isinstance(val, list) else val)
 
     args.growth_rate = normalize_growth_rate(args.growth_rate)
+    args.block_config = normalize_block_config(args.block_config)
 
     if getattr(args, 'checkpoint_dir', None) is None:
         if getattr(args, 'experiment', None):
@@ -66,10 +79,19 @@ def apply_experiment_preset(args):
     return args
 
 
-def build_model(num_classes=10, act='relu', conv='standard', se=False, se_reduction=16, growth_rate=None):
+def build_model(
+    num_classes=10,
+    act='relu',
+    conv='standard',
+    se=False,
+    se_reduction=16,
+    growth_rate=None,
+    block_config=None,
+):
     """Build baseline LMFRNet and apply optional architectural modifiers."""
     gr = normalize_growth_rate(growth_rate)
-    model = LMFRNet(growth_rate=gr, num_classes=num_classes, act=act)
+    bc = normalize_block_config(block_config)
+    model = LMFRNet(growth_rate=gr, block_config=bc, num_classes=num_classes, act=act)
     if conv == 'depthwise':
         model = apply_depthwise(model, act=act)
     elif conv != 'standard':
@@ -90,5 +112,6 @@ __all__ = [
     'apply_se',
     'build_model',
     'format_experiments_table',
+    'normalize_block_config',
     'normalize_growth_rate',
 ]

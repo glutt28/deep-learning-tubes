@@ -92,6 +92,8 @@ def parse_args():
                         help='activation function (default: relu)')
     parser.add_argument('--growth-rate', default=None, nargs='+', type=int,
                         help='growth rate per stage: 1 int (e.g. 16) or 4 ints (default: 24 24 24 24)')
+    parser.add_argument('--block-config', default=None, nargs=4, type=int,
+                        help='number of MMConv layers per stage (4 ints, default: 3 4 8 3)')
     parser.add_argument('--se', default=None, action=argparse.BooleanOptionalAction,
                         help='insert Squeeze-and-Excitation blocks after transition layers (default: False)')
     parser.add_argument('--se-reduction', default=None, type=int,
@@ -291,8 +293,8 @@ def main():
     # Model
     print(
         f'==> Building model (dataset={args.dataset}, conv={args.conv}, '
-        f'act={args.act}, growth_rate={args.growth_rate}, se={args.se}, '
-        f'label_smoothing={args.label_smoothing})..'
+        f'act={args.act}, growth_rate={args.growth_rate}, block_config={args.block_config}, '
+        f'se={args.se}, label_smoothing={args.label_smoothing})..'
     )
     net = build_model(
         num_classes=ds_cfg['num_classes'],
@@ -301,6 +303,7 @@ def main():
         se=args.se,
         se_reduction=args.se_reduction,
         growth_rate=args.growth_rate,
+        block_config=args.block_config,
     )
     n_params = sum(p.numel() for p in net.parameters())
     net = net.to(device)
@@ -355,6 +358,11 @@ def main():
             raise ValueError(
                 f"Checkpoint growth_rate '{ckpt_gr}' does not match --growth-rate '{args.growth_rate}'."
             )
+        ckpt_bc = checkpoint.get('block_config', [3, 4, 8, 3])
+        if list(ckpt_bc) != args.block_config:
+            raise ValueError(
+                f"Checkpoint block_config '{ckpt_bc}' does not match --block-config '{args.block_config}'."
+            )
 
         net.load_state_dict(checkpoint['net'])
         if 'optimizer' in checkpoint:
@@ -401,6 +409,7 @@ def main():
                 'conv': args.conv,
                 'act': args.act,
                 'growth_rate': args.growth_rate,
+                'block_config': args.block_config,
                 'se': args.se,
                 'se_reduction': args.se_reduction,
                 'dataset': args.dataset,
@@ -421,6 +430,7 @@ def main():
             'conv': args.conv,
             'act': args.act,
             'growth_rate': args.growth_rate,
+            'block_config': args.block_config,
             'se': args.se,
             'se_reduction': args.se_reduction,
             'dataset': args.dataset,
@@ -459,6 +469,7 @@ def main():
         'conv': args.conv,
         'act': args.act,
         'growth_rate': args.growth_rate,
+        'block_config': args.block_config,
         'se': args.se,
         'se_reduction': args.se_reduction if args.se else None,
         'label_smoothing': args.label_smoothing,

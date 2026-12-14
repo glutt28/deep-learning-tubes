@@ -5,6 +5,7 @@ BASELINE_DEFAULTS = {
     'conv': 'standard',
     'act': 'relu',
     'growth_rate': [24, 24, 24, 24],
+    'block_config': [3, 4, 8, 3],
     'se': False,
     'se_reduction': 16,
     'label_smoothing': 0.0,
@@ -157,6 +158,33 @@ EXPERIMENTS = {
         'label_smoothing': 0.1,
         'cutout_length': 16,
     },
+    'c10-bc2352': {
+        'description': 'CIFAR-10 with reduced depth block_config=[2,3,5,2] (12 blocks)',
+        'dataset': 'cifar10',
+        'conv': 'standard',
+        'act': 'relu',
+        'block_config': [2, 3, 5, 2],
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c100-bc2352': {
+        'description': 'CIFAR-100 with reduced depth block_config=[2,3,5,2] (~48% fewer params, Cutout 16px)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'block_config': [2, 3, 5, 2],
+        'label_smoothing': 0.0,
+        'cutout_length': 16,
+    },
+    'c100-bc2352-ls': {
+        'description': 'CIFAR-100 with block_config=[2,3,5,2] + Label Smoothing (0.1)',
+        'dataset': 'cifar100',
+        'conv': 'standard',
+        'act': 'relu',
+        'block_config': [2, 3, 5, 2],
+        'label_smoothing': 0.1,
+        'cutout_length': 16,
+    },
 }
 
 
@@ -166,19 +194,26 @@ def format_growth_rate(gr) -> str:
     return str(gr[0]) if len(set(gr)) == 1 else ','.join(str(x) for x in gr)
 
 
+def format_block_config(bc) -> str:
+    if not bc:
+        return '3,4,8,3'
+    return ','.join(str(x) for x in bc)
+
+
 def format_experiments_table() -> str:
     header = (
         f"{'Experiment':24s} | {'Dataset':8s} | {'Conv':9s} | "
-        f"{'Act':4s} | {'GR':4s} | {'SE':3s} | {'LS':4s} | {'Cutout':6s} | Description"
+        f"{'Act':4s} | {'GR':4s} | {'Blocks':7s} | {'SE':3s} | {'LS':4s} | {'Cutout':6s} | Description"
     )
     sep = '-' * len(header)
     lines = [header, sep]
     for name, cfg in EXPERIMENTS.items():
         se_flag = 'yes' if cfg.get('se', False) else 'no'
         gr_str = format_growth_rate(cfg.get('growth_rate', [24, 24, 24, 24]))
+        bc_str = format_block_config(cfg.get('block_config', [3, 4, 8, 3]))
         lines.append(
             f"{name:24s} | {cfg['dataset']:8s} | {cfg['conv']:9s} | "
-            f"{cfg['act']:4s} | {gr_str:>4s} | {se_flag:3s} | {cfg['label_smoothing']:4.1f} | "
+            f"{cfg['act']:4s} | {gr_str:>4s} | {bc_str:>7s} | {se_flag:3s} | {cfg['label_smoothing']:4.1f} | "
             f"{str(cfg['cutout_length']):>6s} | {cfg['description']}"
         )
     return '\n'.join(lines)
