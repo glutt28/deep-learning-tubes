@@ -6,35 +6,43 @@ Dokumen ini memetakan secara menyeluruh setiap pernyataan teknis pada paper ***L
 
 ## Peta File Baseline
 
-| File | Peran dalam Implementasi Baseline |
-| :--- | :--- |
-| [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) | Definisi arsitektur lengkap: `StemBlock`, `ConvNormAct` (`ConvNormRelu`), `MMConv` (MF Block), `MMBlock`, `LMFRNet`, inisialisasi bobot (`_initialize_weights`), serta profiler FLOPs dan jumlah parameter (`thop`). |
-| [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) | Pipeline dataset (`CIFAR-10` dan `CIFAR-100`), augmentasi data, training loop, evaluasi Top-1 Accuracy, optimizer `SGD`, scheduler `CosineAnnealingLR`, dan penyimpanan checkpoint terbaik. |
-| [LMFRNet/util/cutout.py](https://www.google.com/search?q=LMFRNet%2Futil%2Fcutout.py) | Implementasi augmentasi regularisasi spasial `Cutout`. |
-| [LMFRNet/utils.py](https://www.google.com/search?q=LMFRNet%2Futils.py) | Utilitas komputasi statistik `mean` dan `std` dataset (`get_mean_and_std`) serta progress bar. |
-| [LMFRNet/README.md](https://www.google.com/search?q=LMFRNet%2FREADME.md) | Dokumentasi resmi yang menyatakan `main.py` sebagai program utama eksekusi. |
+| File | Peran dalam Implementasi Baseline | 
+| ----- | ----- | 
+| [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) | Definisi arsitektur lengkap: `StemBlock`, `ConvNormAct` (`ConvNormRelu`), `MMConv` (MF Block), `MMBlock`, `LMFRNet`, inisialisasi bobot (`_initialize_weights`), serta profiler FLOPs dan jumlah parameter (`thop`). | 
+| [LMFRNet/main.py](LMFRNet/main.py) | Pipeline dataset (`CIFAR-10` dan `CIFAR-100`), augmentasi data, training loop, evaluasi Top-1 Accuracy, optimizer `SGD`, scheduler `CosineAnnealingLR`, dan penyimpanan checkpoint terbaik. | 
+| [LMFRNet/util/cutout.py](LMFRNet/util/cutout.py) | Implementasi augmentasi regularisasi spasial `Cutout`. | 
+| [LMFRNet/utils.py](LMFRNet/utils.py) | Utilitas komputasi statistik `mean` dan `std` dataset (`get_mean_and_std`) serta progress bar. | 
+| [LMFRNet/README.md](LMFRNet/README.md) | Dokumentasi resmi yang menyatakan `main.py` sebagai program utama eksekusi. | 
 
 ## 1. Komponen Dasar CNN (Section 2.1, Hal. 3–4)
 
 ### 1.1 Convolutional Layer
 
-- **Pernyataan di Paper (Sec. 2.1):** Operasi konvolusi 2D mengekstraksi fitur lokal dengan menggeser kernel bobot di atas feature map input.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.1):** Operasi konvolusi 2D mengekstraksi fitur lokal dengan menggeser kernel bobot di atas feature map input.
 
-  Untuk satu channel input tanpa bias sebagaimana ditulis di paper:
+**Representasi Matematika:**
 
-  $$y(i, j) = \sum_{m} \sum_{n} x(i + m, j + n)\, w(m, n)$$
+Untuk satu channel input tanpa bias sebagaimana ditulis di paper:
 
-  Dalam bentuk umum multi-channel 2D pada PyTorch dengan ukuran kernel $k_h \times k_w$, stride $s$, dan padding $p$:
+$$
+y(i, j) = \sum_{m} \sum_{n} x(i + m, j + n) w(m, n)
+$$
 
-  $$Y[c_{\text{out}}, i, j] = b[c_{\text{out}}] + \sum_{c_{\text{in}}=0}^{C_{\text{in}}-1} \sum_{m=0}^{k_h - 1} \sum_{n=0}^{k_w - 1} X[c_{\text{in}},\, i \cdot s + m - p,\, j \cdot s + n - p]\, W[c_{\text{out}}, c_{\text{in}}, m, n]$$
+Dalam bentuk umum multi-channel 2D pada PyTorch dengan ukuran kernel $k_h \times k_w$, stride $s$, dan padding $p$:
 
-  Dimensi spasial output ditentukan oleh:
+$$
+Y[c_{\text{out}}, i, j] = b[c_{\text{out}}] + \sum_{c_{\text{in}}=0}^{C_{\text{in}}-1} \sum_{m=0}^{k_h - 1} \sum_{n=0}^{k_w - 1} X[c_{\text{in}}, i \cdot s + m - p, j \cdot s + n - p] W[c_{\text{out}}, c_{\text{in}}, m, n]
+$$
 
-  $$H_{\text{out}} = \left\lfloor \frac{H_{\text{in}} + 2p - k_h}{s} \right\rfloor + 1, \quad W_{\text{out}} = \left\lfloor \frac{W_{\text{in}} + 2p - k_w}{s} \right\rfloor + 1$$
+Dimensi spasial output ditentukan oleh:
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`StemBlock`, `ConvNormAct`)
-- **Kode Koresponden:**
+$$
+H_{\text{out}} = \left\lfloor \frac{H_{\text{in}} + 2p - k_h}{s} \right\rfloor + 1, \qquad W_{\text{out}} = \left\lfloor \frac{W_{\text{in}} + 2p - k_w}{s} \right\rfloor + 1
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`StemBlock`, `ConvNormAct`)
+
+**Kode Koresponden:**
 
 ```python
 # Pada StemBlock (bias=True secara default):
@@ -52,17 +60,21 @@ self.conv = nn.Conv2d(in_channels, out_channels, bias=False, **kwargs)
 
 ### 1.2 Average Pooling
 
-- **Pernyataan di Paper (Sec. 2.1):** Menghitung nilai rata-rata pada setiap jendela spasial untuk menurunkan resolusi feature map sekaligus menjaga informasi latar belakang.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.1):** Menghitung nilai rata-rata pada setiap jendela spasial untuk menurunkan resolusi feature map sekaligus menjaga informasi latar belakang.
 
-  Untuk jendela $2 \times 2$ dengan stride $s = 2$:
+**Representasi Matematika:**
 
-  $$Y[c, i, j] = \frac{1}{4} \sum_{m=0}^{1} \sum_{n=0}^{1} X[c,\, 2i + m,\, 2j + n]$$
+Untuk jendela $2 \times 2$ dengan stride $s = 2$:
 
-  dengan transformasi ukuran spasial $(H, W) \mapsto \left(\frac{H}{2}, \frac{W}{2}\right)$.
+$$
+Y[c, i, j] = \frac{1}{4} \sum_{m=0}^{1} \sum_{n=0}^{1} X[c, 2i + m, 2j + n]
+$$
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`LMFRNet.__init__`, layer `tran_pool1`, `tran_pool2`, `tran_pool3`)
-- **Kode Koresponden:**
+dengan transformasi ukuran spasial $(H, W) \mapsto \left(\frac{H}{2}, \frac{W}{2}\right)$.
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`LMFRNet.__init__`, layer `tran_pool1`, `tran_pool2`, `tran_pool3`)
+
+**Kode Koresponden:**
 
 ```python
 if i != len(block_config) - 1:
@@ -74,15 +86,19 @@ if i != len(block_config) - 1:
 
 ### 1.3 Global Average Pooling (GAP)
 
-- **Pernyataan di Paper (Sec. 2.1 & Sec. 2.2):** Memadatkan seluruh dimensi spasial $H \times W$ pada setiap channel menjadi satu nilai skalar sehingga menghasilkan vektor fitur berdimensi tetap tanpa menambah parameter terlatih.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.1 & Sec. 2.2):** Memadatkan seluruh dimensi spasial $H \times W$ pada setiap channel menjadi satu nilai skalar sehingga menghasilkan vektor fitur berdimensi tetap tanpa menambah parameter terlatih.
 
-  Untuk feature map akhir $F \in \mathbb{R}^{B \times C \times H \times W}$:
+**Representasi Matematika:**
 
-  $$z[b, c] = \frac{1}{H \cdot W} \sum_{i=0}^{H-1} \sum_{j=0}^{W-1} F[b, c, i, j], \quad \mathbf{z} \in \mathbb{R}^{B \times C}$$
+Untuk feature map akhir $F \in \mathbb{R}^{B \times C \times H \times W}$:
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`LMFRNet.forward`)
-- **Kode Koresponden:**
+$$
+z[b, c] = \frac{1}{H \cdot W} \sum_{i=0}^{H-1} \sum_{j=0}^{W-1} F[b, c, i, j], \qquad \mathbf{z} \in \mathbb{R}^{B \times C}
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`LMFRNet.forward`)
+
+**Kode Koresponden:**
 
 ```python
 out = F.avg_pool2d(
@@ -93,19 +109,25 @@ out = F.avg_pool2d(
 
 ### 1.4 Batch Normalization
 
-- **Pernyataan di Paper (Sec. 2.1):** Menormalkan distribusi aktivasi per mini-batch untuk menstabilkan proses training, mempercepat konvergensi, dan mengurangi overfitting.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.1):** Menormalkan distribusi aktivasi per mini-batch untuk menstabilkan proses training, mempercepat konvergensi, dan mengurangi overfitting.
 
-  Untuk setiap channel $c$ pada mini-batch $\mathcal{B}$:
+**Representasi Matematika:**
 
-  $$\mu_{\mathcal{B}, c} = \frac{1}{m} \sum_{k=1}^{m} x_{k,c}, \quad \sigma_{\mathcal{B}, c}^2 = \frac{1}{m} \sum_{k=1}^{m} (x_{k,c} - \mu_{\mathcal{B}, c})^2$$
+Untuk setiap channel $c$ pada mini-batch $\mathcal{B}$:
 
-  $$\text{BN}(x_{k,c}) = \gamma_c \frac{x_{k,c} - \mu_{\mathcal{B}, c}}{\sqrt{\sigma_{\mathcal{B}, c}^2 + \epsilon}} + \beta_c$$
+$$
+\mu_{\mathcal{B}, c} = \frac{1}{m} \sum_{k=1}^{m} x_{k,c}, \qquad \sigma_{\mathcal{B}, c}^2 = \frac{1}{m} \sum_{k=1}^{m} (x_{k,c} - \mu_{\mathcal{B}, c})^2
+$$
 
-  dengan $\gamma_c$ (scale) dan $\beta_c$ (shift) sebagai parameter terlatih, serta $\epsilon > 0$ sebagai konstanta stabilitas numerik.
+$$
+\text{BN}(x_{k,c}) = \gamma_c \frac{x_{k,c} - \mu_{\mathcal{B}, c}}{\sqrt{\sigma_{\mathcal{B}, c}^2 + \epsilon}} + \beta_c
+$$
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`StemBlock`, `ConvNormAct`)
-- **Kode Koresponden:**
+dengan $\gamma_c$ (scale) dan $\beta_c$ (shift) sebagai parameter terlatih, serta $\epsilon > 0$ sebagai konstanta stabilitas numerik.
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`StemBlock`, `ConvNormAct`)
+
+**Kode Koresponden:**
 
 ```python
 # Di StemBlock:
@@ -117,13 +139,20 @@ self.norm = nn.BatchNorm2d(out_channels)
 
 ### 1.5 ReLU Activation
 
-- **Pernyataan di Paper (Sec. 2.1):** Memperkenalkan non-linearitas dengan memotong nilai negatif menjadi nol dan mempertahankan nilai positif secara linear.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.1):** Memperkenalkan non-linearitas dengan memotong nilai negatif menjadi nol dan mempertahankan nilai positif secara linear.
 
-  $$y(x) = \text{ReLU}(x) = \max(0, x) = \begin{cases} x, & x > 0 \\ 0, & x \le 0 \end{cases}$$
+**Representasi Matematika:**
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`_make_activation`, `StemBlock`, `ConvNormAct`)
-- **Kode Koresponden:**
+$$
+y(x) = \text{ReLU}(x) = \max(0, x) = \begin{cases}
+x, & x > 0 \\
+0, & x \le 0
+\end{cases}
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`_make_activation`, `StemBlock`, `ConvNormAct`)
+
+**Kode Koresponden:**
 
 ```python
 # Baseline menggunakan act='relu' -> nn.ReLU(inplace=True)
@@ -136,15 +165,19 @@ self.act = _make_activation(act)
 
 ### 1.6 Filter Concatenation
 
-- **Pernyataan di Paper (Sec. 2.1 & Sec. 2.2):** Menggabungkan output feature map dari beberapa layer konvolusi sepanjang sumbu channel menjadi satu tensor gabungan sehingga fitur multi-skala dapat digunakan ulang secara langsung.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.1 & Sec. 2.2):** Menggabungkan output feature map dari beberapa layer konvolusi sepanjang sumbu channel menjadi satu tensor gabungan sehingga fitur multi-skala dapat digunakan ulang secara langsung.
 
-  Untuk tensor $T_1 \in \mathbb{R}^{B \times C_1 \times H \times W}, \dots, T_K \in \mathbb{R}^{B \times C_K \times H \times W}$:
+**Representasi Matematika:**
 
-  $$Z = \text{Concat}_{\text{dim}=1}(T_1, T_2, \dots, T_K) \in \mathbb{R}^{B \times \left(\sum_{k=1}^{K} C_k\right) \times H \times W}$$
+Untuk tensor $T_1, T_2, \dots, T_K$ dengan dimensi $B \times C_k \times H \times W$:
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`MMConv.forward`)
-- **Kode Koresponden:**
+$$
+Z = \text{Concat}_{\text{dim}=1}(T_1, T_2, \dots, T_K) \in \mathbb{R}^{B \times \left(\sum_{k=1}^{K} C_k\right) \times H \times W}
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`MMConv.forward`)
+
+**Kode Koresponden:**
 
 ```python
 z = torch.cat([x, y1, y2, y3], 1)
@@ -152,15 +185,19 @@ z = torch.cat([x, y1, y2, y3], 1)
 
 ### 1.7 Fully Connected (FC) Layer
 
-- **Pernyataan di Paper (Sec. 2.1 & Sec. 2.2):** Memetakan vektor fitur hasil GAP ke ruang logit berdimensi jumlah kelas untuk klasifikasi akhir.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.1 & Sec. 2.2):** Memetakan vektor fitur hasil GAP ke ruang logit berdimensi jumlah kelas untuk klasifikasi akhir.
 
-  $$\mathbf{o} = \mathbf{W}\mathbf{z} + \mathbf{b}, \quad \mathbf{W} \in \mathbb{R}^{K \times C_{\text{final}}},\; \mathbf{z} \in \mathbb{R}^{C_{\text{final}}},\; \mathbf{b} \in \mathbb{R}^{K}$$
+**Representasi Matematika:**
 
-  dengan $C_{\text{final}} = 464$, dan $K = 10$ (CIFAR-10) atau $K = 100$ (CIFAR-100).
+$$
+\mathbf{o} = \mathbf{W}\mathbf{z} + \mathbf{b}, \qquad \mathbf{W} \in \mathbb{R}^{K \times C_{\text{final}}}, \quad \mathbf{z} \in \mathbb{R}^{C_{\text{final}}}, \quad \mathbf{b} \in \mathbb{R}^{K}
+$$
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`LMFRNet.__init__`, `LMFRNet.forward`)
-- **Kode Koresponden:**
+dengan $C_{\text{final}} = 464$, dan $K = 10$ (CIFAR-10) atau $K = 100$ (CIFAR-100).
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`LMFRNet.__init__`, `LMFRNet.forward`)
+
+**Kode Koresponden:**
 
 ```python
 # Inisialisasi pada LMFRNet.__init__:
@@ -175,13 +212,17 @@ out = self.classifier(out)
 
 ### 2.1 Input Tensor
 
-- **Pernyataan di Paper (Sec. 2.2, Hal. 4 & Fig. 1a):** Citra input berwarna RGB direpresentasikan sebagai tensor 3D berukuran $3 \times 32 \times 32$ (3 channel, tinggi 32, lebar 32).
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.2, Hal. 4 & Fig. 1a):** Citra input berwarna RGB direpresentasikan sebagai tensor 3D berukuran $3 \times 32 \times 32$ (3 channel, tinggi 32, lebar 32).
 
-  $$X_{\text{in}} \in \mathbb{R}^{B \times 3 \times 32 \times 32}$$
+**Representasi Matematika:**
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`LMFRNet.__init__` dan blok `__main__`)
-- **Kode Koresponden:**
+$$
+X_{\text{in}} \in \mathbb{R}^{B \times 3 \times 32 \times 32}
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`LMFRNet.__init__` dan blok `__main__`)
+
+**Kode Koresponden:**
 
 ```python
 # Input 3 channel pada Stage 1 (StemBlock):
@@ -195,15 +236,23 @@ input_shape = (1, 3, 32, 32)
 
 ### 2.2 Stage 1 — Stem Block (Sec. 2.2, Fig. 1b atas, Table 1)
 
-- **Pernyataan di Paper (Sec. 2.2, Hal. 4):** Stage 1 menerapkan konvolusi 2D berukuran $3 \times 3$, `stride = 1`, `padding = 1`, diikuti Batch Normalization dan ReLU untuk memproyeksikan 3 channel RGB menjadi 32 feature map berdimensi $32 \times 32$.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.2, Hal. 4):** Stage 1 menerapkan konvolusi 2D berukuran $3 \times 3$, `stride = 1`, `padding = 1`, diikuti Batch Normalization dan ReLU untuk memproyeksikan 3 channel RGB menjadi 32 feature map berdimensi $32 \times 32$.
 
-  $$F_1 = \text{ReLU}\!\left(\text{BN}\!\left(\text{Conv}_{3\times 3,\, s=1,\, p=1}(X_{\text{in}})\right)\right) \in \mathbb{R}^{B \times 32 \times 32 \times 32}$$
+**Representasi Matematika:**
 
-  Verifikasi dimensi spasial: $H_1 = \left\lfloor \frac{32 + 2(1) - 3}{1} \right\rfloor + 1 = 32$.
+$$
+F_1 = \text{ReLU}\left(\text{BN}\left(\text{Conv}_{3 \times 3, s = 1, p = 1}(X_{\text{in}})\right)\right) \in \mathbb{R}^{B \times 32 \times 32 \times 32}
+$$
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`StemBlock`)
-- **Kode Koresponden:**
+Verifikasi dimensi spasial:
+
+$$
+H_1 = \left\lfloor \frac{32 + 2(1) - 3}{1} \right\rfloor + 1 = 32
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`StemBlock`)
+
+**Kode Koresponden:**
 
 ```python
 class StemBlock(nn.Module):
@@ -228,31 +277,53 @@ class StemBlock(nn.Module):
 
 ### 2.3 MF Block / Multi-Feature Block (Sec. 2.2 Fig. 1d & Sec. 4.3 Fig. 7a)
 
-- **Pernyataan di Paper:**
-  - *Section 2.2 (Hal. 4–5):* MF Block terdiri dari satu konvolusi $1 \times 1$ yang diikuti tiga konvolusi $3 \times 3$ berurutan **tanpa residual block**, lalu menggabungkan input $X$ bersama seluruh output cabang konvolusi $3 \times 3$ ($Y_1, Y_2, Y_3$).
-  - *Section 4.3 (Hal. 10 & Fig. 7a):* Jumlah channel keluaran berturut-turut adalah **12** (konvolusi $1 \times 1$), **12** (konvolusi $3 \times 3$ pertama), **6** (konvolusi $3 \times 3$ kedua), dan **6** (konvolusi $3 \times 3$ ketiga). Setiap melewati satu MF Block, jumlah channel bertambah $12 + 6 + 6 = 24$.
-- **Representasi Matematika:**
+**Pernyataan di Paper:**
 
-  Misalkan $\Phi_{k \times k}^{(c_{\text{out}})}(\cdot) \equiv \text{ReLU}(\text{BN}(\text{Conv}_{k \times k, c_{\text{out}}}(\cdot)))$. Dengan growth rate $g = 24$ dan bottleneck width $w_b = 1$:
+* *Section 2.2 (Hal. 4–5):* MF Block terdiri dari satu konvolusi $1 \times 1$ yang diikuti tiga konvolusi $3 \times 3$ berurutan **tanpa residual block**, lalu menggabungkan input $X$ bersama seluruh output cabang konvolusi $3 \times 3$ ($Y_1$, $Y_2$, $Y_3$).
 
-  $$C_{\text{inter}} = \left\lfloor \frac{g \cdot w_b}{2} \right\rfloor = 12, \qquad C_{\text{branch}} = \left\lfloor \frac{g}{4} \right\rfloor = 6$$
+* *Section 4.3 (Hal. 10 & Fig. 7a):* Jumlah channel keluaran berturut-turut adalah **12** (konvolusi $1 \times 1$), **12** (konvolusi $3 \times 3$ pertama), **6** (konvolusi $3 \times 3$ kedua), dan **6** (konvolusi $3 \times 3$ ketiga). Setiap melewati satu MF Block, jumlah channel bertambah $12 + 6 + 6 = 24$.
 
-  Aliran tensor di dalam satu MF Block untuk input $X \in \mathbb{R}^{B \times C_{\text{in}} \times H \times W}$:
+**Representasi Matematika:**
 
-  $$Y_0 = \Phi_{1 \times 1,\, p=0}^{(12)}(X) \in \mathbb{R}^{B \times 12 \times H \times W}$$
+Definisikan blok komposit konvolusi–normalisasi–aktivasi (`ConvNormAct`):
 
-  $$Y_1 = \Phi_{3 \times 3,\, p=1}^{(12)}(Y_0) \in \mathbb{R}^{B \times 12 \times H \times W}$$
+$$
+\Phi_{k \times k}^{(c_{\text{out}})}(\cdot) \equiv \text{ReLU}\left(\text{BN}\left(\text{Conv}_{k \times k, c_{\text{out}}}(\cdot)\right)\right)
+$$
 
-  $$Y_2 = \Phi_{3 \times 3,\, p=1}^{(6)}(Y_1) \in \mathbb{R}^{B \times 6 \times H \times W}$$
+Dengan growth rate $g = 24$ dan bottleneck width $w_b = 1$:
 
-  $$Y_3 = \Phi_{3 \times 3,\, p=1}^{(6)}(Y_2) \in \mathbb{R}^{B \times 6 \times H \times W}$$
+$$
+C_{\text{inter}} = \left\lfloor \frac{g \cdot w_b}{2} \right\rfloor = 12, \qquad C_{\text{branch}} = \left\lfloor \frac{g}{4} \right\rfloor = 6
+$$
 
-  $$Y = \text{Concat}_{\text{dim}=1}(X, Y_1, Y_2, Y_3) \in \mathbb{R}^{B \times (C_{\text{in}} + 24) \times H \times W}$$
+Aliran tensor di dalam satu MF Block untuk input $X$ berdimensi $B \times C_{\text{in}} \times H \times W$:
 
-  Perhatikan bahwa receptive field efektif dari $Y_1, Y_2, Y_3$ berturut-turut adalah $3 \times 3$, $5 \times 5$, dan $7 \times 7$, sehingga penggabungannya menangkap representasi fitur multi-skala secara bersamaan.
+$$
+Y_0 = \Phi_{1 \times 1, p = 0}^{(12)}(X) \in \mathbb{R}^{B \times 12 \times H \times W}
+$$
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`ConvNormAct`, `MMConv`)
-- **Kode Koresponden:**
+$$
+Y_1 = \Phi_{3 \times 3, p = 1}^{(12)}(Y_0) \in \mathbb{R}^{B \times 12 \times H \times W}
+$$
+
+$$
+Y_2 = \Phi_{3 \times 3, p = 1}^{(6)}(Y_1) \in \mathbb{R}^{B \times 6 \times H \times W}
+$$
+
+$$
+Y_3 = \Phi_{3 \times 3, p = 1}^{(6)}(Y_2) \in \mathbb{R}^{B \times 6 \times H \times W}
+$$
+
+$$
+Y = \text{Concat}_{\text{dim}=1}(X, Y_1, Y_2, Y_3) \in \mathbb{R}^{B \times (C_{\text{in}} + 24) \times H \times W}
+$$
+
+Perhatikan bahwa receptive field efektif dari $Y_1$, $Y_2$, dan $Y_3$ berturut-turut adalah $3 \times 3$, $5 \times 5$, dan $7 \times 7$, sehingga penggabungannya menangkap representasi fitur multi-skala secara bersamaan.
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`ConvNormAct`, `MMConv`)
+
+**Kode Koresponden:**
 
 ```python
 class ConvNormAct(nn.Module):
@@ -298,27 +369,40 @@ class MMConv(nn.Module):
 
 ### 2.4 Stages 2–5 — Tumpukan MF Block & Transition Layers (Sec. 2.2, Fig. 1c, Table 1)
 
-- **Pernyataan di Paper (Sec. 2.2, Hal. 4–5 & Table 1):**
-  - Jumlah MF Block yang ditumpuk pada Stage 2, 3, 4, dan 5 berturut-turut adalah $\mathbf{L} = [3, 4, 8, 3]$.
-  - Setelah rangkaian MF Block pada setiap stage, feature map dilewatkan melalui konvolusi $1 \times 1$ (stride 1) dan Average Pooling $2 \times 2$ (stride 2), **kecuali Stage 5** yang hanya menggunakan konvolusi $1 \times 1$ tanpa Average Pooling $2 \times 2$.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.2, Hal. 4–5 & Table 1):**
 
-  Untuk stage $s \in \{2, 3, 4, 5\}$ dengan indeks $i = s - 2 \in \{0, 1, 2, 3\}$, jumlah layer $L_i \in \{3, 4, 8, 3\}$, dan growth rate $g_i = 24$:
+* Jumlah MF Block yang ditumpuk pada Stage 2, 3, 4, dan 5 berturut-turut adalah $\mathbf{L} = [3, 4, 8, 3]$.
 
-  - Di dalam `MMBlock`, layer ke-$\ell$ ($\ell = 0, \dots, L_i - 1$) menerima channel input:
+* Setelah rangkaian MF Block pada setiap stage, feature map dilewatkan melalui konvolusi $1 \times 1$ (stride 1) dan Average Pooling $2 \times 2$ (stride 2), **kecuali Stage 5** yang hanya menggunakan konvolusi $1 \times 1$ tanpa Average Pooling $2 \times 2$.
 
-    $$C_{\text{in}}^{(i, \ell)} = C_{s-1} + \ell \cdot g_i$$
+**Representasi Matematika:**
 
-  - Setelah $L_i$ blok MF selesai, total channel stage $s$ menjadi:
+Untuk stage $s \in \lbrace 2, 3, 4, 5 \rbrace$ dengan indeks $i = s - 2$, jumlah layer $L_i \in \lbrace 3, 4, 8, 3 \rbrace$, dan growth rate $g_i = 24$:
 
-    $$C_s = C_{s-1} + L_i \cdot g_i$$
+Di dalam `MMBlock`, layer ke-$\ell$ ($\ell = 0, \dots, L_i - 1$) menerima channel input:
 
-  - Layer transisi pada stage $s$:
+$$
+C_{\text{in}}^{(i, \ell)} = C_{s-1} + \ell \cdot g_i
+$$
 
-    $$F_s = \begin{cases} \text{AvgPool}_{2\times 2,\, s=2}\!\left(\Phi_{1\times 1,\, s=1,\, p=0}^{(C_s)}\!\left(\text{MMBlock}_i(F_{s-1})\right)\right), & s \in \{2, 3, 4\} \\ \Phi_{1\times 1,\, s=1,\, p=0}^{(C_s)}\!\left(\text{MMBlock}_i(F_{s-1})\right), & s = 5 \end{cases}$$
+Setelah $L_i$ blok MF selesai, total channel stage $s$ menjadi:
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`MMBlock`, `LMFRNet.__init__`)
-- **Kode Koresponden:**
+$$
+C_s = C_{s-1} + L_i \cdot g_i
+$$
+
+Layer transisi pada stage $s$:
+
+$$
+F_s = \begin{cases}
+\text{AvgPool}_{2 \times 2, s = 2}\left(\Phi_{1 \times 1, s = 1, p = 0}^{(C_s)}\left(\text{MMBlock}_i(F_{s-1})\right)\right), & s \in \lbrace 2, 3, 4 \rbrace \\
+\Phi_{1 \times 1, s = 1, p = 0}^{(C_s)}\left(\text{MMBlock}_i(F_{s-1})\right), & s = 5
+\end{cases}
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`MMBlock`, `LMFRNet.__init__`)
+
+**Kode Koresponden:**
 
 ```python
 class MMBlock(nn.Sequential):
@@ -381,13 +465,17 @@ def __init__(
 
 ### 2.5 Stage 6 — GAP & Classification Head (Sec. 2.2, Fig. 1b bawah, Table 1)
 
-- **Pernyataan di Paper (Sec. 2.2, Hal. 5 & Sec. 4.4.2):** Stage 6 mengagregasi feature map akhir berukuran $464 \times 4 \times 4$ menggunakan Global Average Pooling menjadi vektor berdimensi $464$, lalu memproyeksikannya melalui FC layer ke jumlah kelas ($10$ untuk CIFAR-10, $100$ untuk CIFAR-100).
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 2.2, Hal. 5 & Sec. 4.4.2):** Stage 6 mengagregasi feature map akhir berukuran $464 \times 4 \times 4$ menggunakan Global Average Pooling menjadi vektor berdimensi $464$, lalu memproyeksikannya melalui FC layer ke jumlah kelas ($10$ untuk CIFAR-10, $100$ untuk CIFAR-100).
 
-  $$\mathbf{z} = \text{GAP}(F_5) \in \mathbb{R}^{B \times 464}, \qquad \mathbf{o} = \mathbf{z}\mathbf{W}^\top + \mathbf{b} \in \mathbb{R}^{B \times K}$$
+**Representasi Matematika:**
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`LMFRNet.__init__`, `LMFRNet.forward`)
-- **Kode Koresponden:**
+$$
+\mathbf{z} = \text{GAP}(F_5) \in \mathbb{R}^{B \times 464}, \qquad \mathbf{o} = \mathbf{z}\mathbf{W}^\top + \mathbf{b} \in \mathbb{R}^{B \times K}
+$$
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`LMFRNet.__init__`, `LMFRNet.forward`)
+
+**Kode Koresponden:**
 
 ```python
 # Di LMFRNet.__init__:
@@ -407,18 +495,21 @@ def forward(self, x):
 
 ### 2.6 Inisialisasi Bobot (Implementasi Kode Baseline)
 
-- **Pernyataan di Paper:** Tidak disebutkan secara eksplisit dalam teks paper, tetapi diterapkan secara deterministik saat instansiasi model pada kode baseline.
-- **Representasi Matematika:**
+**Pernyataan di Paper:** Tidak disebutkan secara eksplisit dalam teks paper, tetapi diterapkan secara deterministik saat instansiasi model pada kode baseline.
 
-  - Layer `Conv2d` (inisialisasi Kaiming/He normal untuk fan-out):
+**Representasi Matematika:**
 
-    $$W \sim \mathcal{N}\!\left(0,\, \sqrt{\frac{2}{k_h \cdot k_w \cdot C_{\text{out}}}}\right)$$
+Layer `Conv2d` (inisialisasi Kaiming/He normal untuk fan-out):
 
-  - Layer `BatchNorm2d`: $\gamma = 1$, $\beta = 0$.
-  - Layer `Linear`: $W \sim \mathcal{N}(0, 0.01)$, $b = 0$.
+$$
+W \sim \mathcal{N}\left(0, \sqrt{\frac{2}{k_h \cdot k_w \cdot C_{\text{out}}}}\right)
+$$
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (`LMFRNet._initialize_weights`)
-- **Kode Koresponden:**
+Layer `BatchNorm2d` diinisialisasi dengan $\gamma = 1$ dan $\beta = 0$, sedangkan layer `Linear` diinisialisasi dengan $W \sim \mathcal{N}(0, 0.01)$ dan $b = 0$.
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (`LMFRNet._initialize_weights`)
+
+**Kode Koresponden:**
 
 ```python
 def _initialize_weights(self):
@@ -438,42 +529,51 @@ def _initialize_weights(self):
 
 ### 2.7 Verifikasi Dimensi Tensor (Table 1 Paper vs. Kode)
 
-Seluruh perubahan dimensi di [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) cocok 1-ke-1 dengan Table 1 pada paper:
+Seluruh perubahan dimensi di [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) cocok 1-ke-1 dengan Table 1 pada paper:
 
-| Stage (Paper) | Layer di Paper (Table 1) | Modul di [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) | Rumus Channel | Dimensi Output $(C \times H \times W)$ |
-| :--- | :--- | :--- | :--- | :--- |
-| Input | Color Image | Input tensor `x` | $C_0 = 3$ | $3 \times 32 \times 32$ |
-| **Stage 1** | Conv $3\times 3$, stride 1 | `stemBlock` | $C_1 = 32$ | $32 \times 32 \times 32$ |
-| **Stage 2** | MF Block $\times 3$ | `MMCBlock1` (`mmLayer1..3`) | $32 + 3 \times 24 = 104$ | $104 \times 32 \times 32$ |
-| | Conv $1\times 1$, stride 1 | `tran_ConvNormRelu1` | $104$ | $104 \times 32 \times 32$ |
-| | AvgPool $2\times 2$, stride 2 | `tran_pool1` | $104$ | $104 \times 16 \times 16$ |
-| **Stage 3** | MF Block $\times 4$ | `MMCBlock2` (`mmLayer1..4`) | $104 + 4 \times 24 = 200$ | $200 \times 16 \times 16$ |
-| | Conv $1\times 1$, stride 1 | `tran_ConvNormRelu2` | $200$ | $200 \times 16 \times 16$ |
-| | AvgPool $2\times 2$, stride 2 | `tran_pool2` | $200$ | $200 \times 8 \times 8$ |
-| **Stage 4** | MF Block $\times 8$ | `MMCBlock3` (`mmLayer1..8`) | $200 + 8 \times 24 = 392$ | $392 \times 8 \times 8$ |
-| | Conv $1\times 1$, stride 1 | `tran_ConvNormRelu3` | $392$ | $392 \times 8 \times 8$ |
-| | AvgPool $2\times 2$, stride 2 | `tran_pool3` | $392$ | $392 \times 4 \times 4$ |
-| **Stage 5** | MF Block $\times 3$ | `MMCBlock4` (`mmLayer1..3`) | $392 + 3 \times 24 = 464$ | $464 \times 4 \times 4$ |
-| | Conv $1\times 1$, stride 1 | `tran_ConvNormRelu4` | $464$ | $464 \times 4 \times 4$ |
-| **Stage 6** | Global Average Pooling | `F.avg_pool2d(..., (4, 4)).view(...)` | $464$ | $464$ |
-| | Fully Connected Layer | `self.classifier` (`nn.Linear`) | $10$ / $100$ | $10$ (CIFAR-10) / $100$ (CIFAR-100) |
+| Stage (Paper) | Layer di Paper (Table 1) | Modul di [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) | Rumus Channel | Dimensi Output $(C \times H \times W)$ | 
+| ----- | ----- | ----- | ----- | ----- | 
+| Input | Color Image | Input tensor `x` | $C_0 = 3$ | $3 \times 32 \times 32$ | 
+| **Stage 1** | Conv $3 \times 3$, stride 1 | `stemBlock` | $C_1 = 32$ | $32 \times 32 \times 32$ | 
+| **Stage 2** | MF Block $\times 3$ | `MMCBlock1` (`mmLayer1..3`) | $32 + 3 \times 24 = 104$ | $104 \times 32 \times 32$ | 
+|  | Conv $1 \times 1$, stride 1 | `tran_ConvNormRelu1` | $104$ | $104 \times 32 \times 32$ | 
+|  | AvgPool $2 \times 2$, stride 2 | `tran_pool1` | $104$ | $104 \times 16 \times 16$ | 
+| **Stage 3** | MF Block $\times 4$ | `MMCBlock2` (`mmLayer1..4`) | $104 + 4 \times 24 = 200$ | $200 \times 16 \times 16$ | 
+|  | Conv $1 \times 1$, stride 1 | `tran_ConvNormRelu2` | $200$ | $200 \times 16 \times 16$ | 
+|  | AvgPool $2 \times 2$, stride 2 | `tran_pool2` | $200$ | $200 \times 8 \times 8$ | 
+| **Stage 4** | MF Block $\times 8$ | `MMCBlock3` (`mmLayer1..8`) | $200 + 8 \times 24 = 392$ | $392 \times 8 \times 8$ | 
+|  | Conv $1 \times 1$, stride 1 | `tran_ConvNormRelu3` | $392$ | $392 \times 8 \times 8$ | 
+|  | AvgPool $2 \times 2$, stride 2 | `tran_pool3` | $392$ | $392 \times 4 \times 4$ | 
+| **Stage 5** | MF Block $\times 3$ | `MMCBlock4` (`mmLayer1..3`) | $392 + 3 \times 24 = 464$ | $464 \times 4 \times 4$ | 
+|  | Conv $1 \times 1$, stride 1 | `tran_ConvNormRelu4` | $464$ | $464 \times 4 \times 4$ | 
+| **Stage 6** | Global Average Pooling | `F.avg_pool2d(..., (4, 4)).view(...)` | $464$ | $464$ | 
+|  | Fully Connected Layer | `self.classifier` (`nn.Linear`) | $10$ / $100$ | $10$ (CIFAR-10) / $100$ (CIFAR-100) | 
 
 ## 3. Dataset & Augmentasi Data (Section 3 & Section 4.2.4)
 
 ### 3.1 Dataset (Section 3, Table 2, Section 4.4.2–4.4.4)
 
-- **Pernyataan di Paper:**
-  - **CIFAR-10 (Sec. 3 & Table 2):** $60{,}000$ citra warna $32 \times 32$ ($50{,}000$ training, $10{,}000$ testing) dalam $10$ kelas.
-  - **CIFAR-100 (Sec. 4.4.2):** $100$ kelas dengan struktur dimensi sama; jumlah neuron output FC diubah menjadi $100$ sehingga jumlah parameter bertambah dari `0.52 M` menjadi `0.56 M`.
-  - **MNIST (Sec. 4.4.3) & Fashion-MNIST (Sec. 4.4.4):** Validasi tambahan pada citra grayscale (MNIST dilatih 30 epoch, akurasi `99.71%`; Fashion-MNIST akurasi `94.11%`). *Tidak terdapat di kode baseline repositori.*
-- **Representasi Matematika Perubahan Jumlah Parameter FC (CIFAR-10 ke CIFAR-100):**
+**Pernyataan di Paper:**
 
-  $$\Delta P = C_{\text{final}} \cdot (K_{100} - K_{10}) + (K_{100} - K_{10}) = 464 \times 90 + 90 = 41{,}850$$
+* **CIFAR-10 (Sec. 3 & Table 2):** 60.000 citra warna $32 \times 32$ (50.000 training, 10.000 testing) dalam 10 kelas.
 
-  $$P_{\text{CIFAR-100}} = 520{,}802 + 41{,}850 = 562{,}652 \approx 0.56\,\text{M}$$
+* **CIFAR-100 (Sec. 4.4.2):** 100 kelas dengan struktur dimensi sama; jumlah neuron output FC diubah menjadi 100 sehingga jumlah parameter bertambah dari `0.52 M` menjadi `0.56 M`.
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`DATASET_CONFIG`, `build_dataloaders`)
-- **Kode Koresponden:**
+* **MNIST (Sec. 4.4.3) & Fashion-MNIST (Sec. 4.4.4):** Validasi tambahan pada citra grayscale (MNIST dilatih 30 epoch, akurasi `99.71%`; Fashion-MNIST akurasi `94.11%`). *Tidak terdapat di kode baseline repositori.*
+
+**Representasi Matematika Perubahan Jumlah Parameter FC (CIFAR-10 ke CIFAR-100):**
+
+$$
+\Delta P = C_{\text{final}} \cdot (K_{100} - K_{10}) + (K_{100} - K_{10}) = 464 \times 90 + 90 = 41850
+$$
+
+$$
+P_{\text{CIFAR-100}} = 520802 + 41850 = 562652 \approx 0.56 \text{ M}
+$$
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`DATASET_CONFIG`, `build_dataloaders`)
+
+**Kode Koresponden:**
 
 ```python
 # Konfigurasi dataset pada main.py:
@@ -485,15 +585,19 @@ net = LMFRNet(num_classes=num_classes)
 
 ### 3.2 Strategi Augmentasi `Crop` (Section 4.2.4)
 
-- **Pernyataan di Paper (Sec. 4.2.4):** *Crop — randomly crop and pad images* untuk meningkatkan ketahanan terhadap translasi spasial.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.4):** *Crop — randomly crop and pad images* untuk meningkatkan ketahanan terhadap translasi spasial.
 
-  Citra $X \in \mathbb{R}^{3 \times 32 \times 32}$ diberi zero-padding sebesar $p = 4$ di keempat sisi menjadi $X_{\text{pad}} \in \mathbb{R}^{3 \times 40 \times 40}$, lalu dipotong secara acak pada koordinat $(r_0, c_0) \sim \mathcal{U}\{0, \dots, 8\}^2$:
+**Representasi Matematika:**
 
-  $$X_{\text{crop}}[:, i, j] = X_{\text{pad}}[:, r_0 + i, c_0 + j], \quad i, j \in \{0, \dots, 31\}$$
+Citra $X \in \mathbb{R}^{3 \times 32 \times 32}$ diberi zero-padding sebesar $p = 4$ di keempat sisi menjadi $X_{\text{pad}} \in \mathbb{R}^{3 \times 40 \times 40}$, lalu dipotong secara acak pada koordinat $(r_0, c_0) \sim \mathcal{U}\lbrace 0, \dots, 8 \rbrace^2$:
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`build_dataloaders`)
-- **Kode Koresponden:**
+$$
+X_{\text{crop}}[:, i, j] = X_{\text{pad}}[:, r_0 + i, c_0 + j], \qquad i, j \in \lbrace 0, \dots, 31 \rbrace
+$$
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`build_dataloaders`)
+
+**Kode Koresponden:**
 
 ```python
 transforms.RandomCrop(32, padding=4)
@@ -501,15 +605,22 @@ transforms.RandomCrop(32, padding=4)
 
 ### 3.3 Strategi Augmentasi `HFlip` (Section 4.2.4)
 
-- **Pernyataan di Paper (Sec. 4.2.4):** *HFlip — randomly flip images horizontally.*
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.4):** *HFlip — randomly flip images horizontally.*
 
-  Dengan probabilitas $p_{\text{flip}} = 0.5$:
+**Representasi Matematika:**
 
-  $$X_{\text{flip}}[:, i, j] = \begin{cases} X[:, i,\, W - 1 - j], & \text{dengan probabilitas } 0.5 \\ X[:, i, j], & \text{dengan probabilitas } 0.5 \end{cases}$$
+Dengan probabilitas $p_{\text{flip}} = 0.5$:
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`build_dataloaders`)
-- **Kode Koresponden:**
+$$
+X_{\text{flip}}[:, i, j] = \begin{cases}
+X[:, i, W - 1 - j], & \text{dengan probabilitas } 0.5 \\
+X[:, i, j], & \text{dengan probabilitas } 0.5
+\end{cases}
+$$
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`build_dataloaders`)
+
+**Kode Koresponden:**
 
 ```python
 transforms.RandomHorizontalFlip()
@@ -517,18 +628,23 @@ transforms.RandomHorizontalFlip()
 
 ### 3.4 Strategi Augmentasi `Norm` (Section 4.2.4)
 
-- **Pernyataan di Paper (Sec. 4.2.4):** *Norm — pixel values normalized to a standard distribution.*
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.4):** *Norm — pixel values normalized to a standard distribution.*
 
-  Setelah skala piksel dikonversi dari $[0, 255]$ ke $[0, 1]$ oleh `ToTensor()`, setiap channel $c \in \{R, G, B\}$ dinormalisasi secara Z-score:
+**Representasi Matematika:**
 
-  $$X_{\text{norm}}[c, i, j] = \frac{X[c, i, j] - \mu_c}{\sigma_c}$$
+Setelah skala piksel dikonversi dari $[0, 255]$ ke $[0, 1]$ oleh `ToTensor()`, setiap channel $c \in \lbrace R, G, B \rbrace$ dinormalisasi secara Z-score:
 
-  - **CIFAR-10:** $\boldsymbol{\mu} = (0.4914, 0.4822, 0.4465)$, $\boldsymbol{\sigma} = (0.2023, 0.1994, 0.2010)$.
-  - **CIFAR-100:** $\boldsymbol{\mu} = (0.5071, 0.4867, 0.4408)$, $\boldsymbol{\sigma} = (0.2675, 0.2565, 0.2761)$.
+$$
+X_{\text{norm}}[c, i, j] = \frac{X[c, i, j] - \mu_c}{\sigma_c}
+$$
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`build_dataloaders`) dan [LMFRNet/utils.py](https://www.google.com/search?q=LMFRNet%2Futils.py) (`get_mean_and_std`)
-- **Kode Koresponden:**
+* **CIFAR-10:** $\boldsymbol{\mu} = (0.4914, 0.4822, 0.4465)$, $\boldsymbol{\sigma} = (0.2023, 0.1994, 0.2010)$.
+
+* **CIFAR-100:** $\boldsymbol{\mu} = (0.5071, 0.4867, 0.4408)$, $\boldsymbol{\sigma} = (0.2675, 0.2565, 0.2761)$.
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`build_dataloaders`) dan [LMFRNet/utils.py](LMFRNet/utils.py) (`get_mean_and_std`)
+
+**Kode Koresponden:**
 
 ```python
 # Pada LMFRNet/main.py:
@@ -551,21 +667,29 @@ def get_mean_and_std(dataset):
 
 ### 3.5 Strategi Augmentasi `Cutout` (Section 4.2.4)
 
-- **Pernyataan di Paper (Sec. 4.2.4):** *Cutout — randomly mask out a rectangular region in input images* untuk memaksa jaringan tidak bergantung pada satu fitur lokal saja.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.4):** *Cutout — randomly mask out a rectangular region in input images* untuk memaksa jaringan tidak bergantung pada satu fitur lokal saja.
 
-  Diberikan jumlah lubang $n_{\text{holes}} = 1$ dan panjang sisi $L$ ($L = 16$ untuk CIFAR-10, $L = 8$ untuk CIFAR-100). Pusat $(y, x)$ dipilih acak dari $\{0, \dots, H-1\} \times \{0, \dots, W-1\}$, dengan batas clipping:
+**Representasi Matematika:**
 
-  $$y_1 = \text{clip}\!\left(y - \left\lfloor \frac{L}{2} \right\rfloor,\, 0,\, H\right), \quad y_2 = \text{clip}\!\left(y + \left\lfloor \frac{L}{2} \right\rfloor,\, 0,\, H\right)$$
+Diberikan jumlah lubang $n_{\text{holes}} = 1$ dan panjang sisi $L$ ($L = 16$ untuk CIFAR-10, $L = 8$ untuk CIFAR-100). Pusat $(y, x)$ dipilih acak pada rentang spasial citra, dengan batas clipping:
 
-  $$x_1 = \text{clip}\!\left(x - \left\lfloor \frac{L}{2} \right\rfloor,\, 0,\, W\right), \quad x_2 = \text{clip}\!\left(x + \left\lfloor \frac{L}{2} \right\rfloor,\, 0,\, W\right)$$
+$$
+y_1 = \text{clip}\left(y - \left\lfloor \frac{L}{2} \right\rfloor, 0, H\right), \qquad y_2 = \text{clip}\left(y + \left\lfloor \frac{L}{2} \right\rfloor, 0, H\right)
+$$
 
-  Mask biner $M \in \{0, 1\}^{H \times W}$ bernilai $0$ pada $[y_1, y_2) \times [x_1, x_2)$ dan $1$ di luarnya, lalu diterapkan secara element-wise (Hadamard product):
+$$
+x_1 = \text{clip}\left(x - \left\lfloor \frac{L}{2} \right\rfloor, 0, W\right), \qquad x_2 = \text{clip}\left(x + \left\lfloor \frac{L}{2} \right\rfloor, 0, W\right)
+$$
 
-  $$X_{\text{cut}} = X_{\text{norm}} \odot M$$
+Mask biner $M \in \lbrace 0, 1 \rbrace^{H \times W}$ bernilai $0$ pada $[y_1, y_2) \times [x_1, x_2)$ dan $1$ di luarnya, lalu diterapkan secara element-wise (Hadamard product):
 
-- **Tautan File:** [LMFRNet/util/cutout.py](https://www.google.com/search?q=LMFRNet%2Futil%2Fcutout.py) (`Cutout`) dan [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`build_dataloaders`)
-- **Kode Koresponden:**
+$$
+X_{\text{cut}} = X_{\text{norm}} \odot M
+$$
+
+**Tautan File:** [LMFRNet/util/cutout.py](LMFRNet/util/cutout.py) (`Cutout`) dan [LMFRNet/main.py](LMFRNet/main.py) (`build_dataloaders`)
+
+**Kode Koresponden:**
 
 ```python
 class Cutout(object):
@@ -595,15 +719,21 @@ class Cutout(object):
 
 ### 3.6 Strategi Gabungan `All` vs. Data Uji (Section 4.2.4)
 
-- **Pernyataan di Paper (Sec. 4.2.4):** Menggabungkan keempat strategi (*Crop + HFlip + Norm + Cutout*) menghasilkan akurasi tertinggi pada eksperimen. Data uji tidak dikenai augmentasi acak.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.4):** Menggabungkan keempat strategi (*Crop + HFlip + Norm + Cutout*) menghasilkan akurasi tertinggi pada eksperimen. Data uji tidak dikenai augmentasi acak.
 
-  $$T_{\text{train}} = \text{Cutout} \circ \text{Norm} \circ \text{ToTensor} \circ \text{HFlip} \circ \text{Crop}$$
+**Representasi Matematika:**
 
-  $$T_{\text{test}} = \text{Norm} \circ \text{ToTensor}$$
+$$
+T_{\text{train}} = \text{Cutout} \circ \text{Norm} \circ \text{ToTensor} \circ \text{HFlip} \circ \text{Crop}
+$$
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`build_dataloaders`)
-- **Kode Koresponden:**
+$$
+T_{\text{test}} = \text{Norm} \circ \text{ToTensor}
+$$
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`build_dataloaders`)
+
+**Kode Koresponden:**
 
 ```python
 # Pipeline training (strategi "All"):
@@ -627,9 +757,11 @@ transform_test = transforms.Compose([
 
 ### 4.1 Lingkungan Eksekusi & Akselerasi GPU (Section 4.1)
 
-- **Pernyataan di Paper (Sec. 4.1):** Eksperimen dijalankan menggunakan PyTorch (`2.0.0+cu118`), TorchVision (`0.15.1+cu118`), Python `3.8.10`, Linux `5.4.0-132-generic`, Intel Xeon Platinum 8255C (12 vCPU), dan GPU NVIDIA RTX 3080 (CUDA).
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`get_device`, `main`)
-- **Kode Koresponden:**
+**Pernyataan di Paper (Sec. 4.1):** Eksperimen dijalankan menggunakan PyTorch (`2.0.0+cu118`), TorchVision (`0.15.1+cu118`), Python `3.8.10`, Linux `5.4.0-132-generic`, Intel Xeon Platinum 8255C (12 vCPU), dan GPU NVIDIA RTX 3080 (CUDA).
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`get_device`, `main`)
+
+**Kode Koresponden:**
 
 ```python
 device = get_device()
@@ -641,15 +773,19 @@ if device == 'cuda':
 
 ### 4.2 Epochs & Training Loop (Section 4.2.1)
 
-- **Pernyataan di Paper (Sec. 4.2.1):** Satu epoch merepresentasikan satu full pass melalui seluruh training set; model dilatih hingga **200 epoch** (konvergensi stabil dicapai di kisaran epoch 175–200).
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.1):** Satu epoch merepresentasikan satu full pass melalui seluruh training set; model dilatih hingga **200 epoch** (konvergensi stabil dicapai di kisaran epoch 175–200).
 
-  Dengan ukuran training set $N_{\text{train}} = 50{,}000$ dan batch size $B_{\text{train}} = 128$, jumlah iterasi pembaruan parameter per epoch adalah:
+**Representasi Matematika:**
 
-  $$M = \left\lceil \frac{50{,}000}{128} \right\rceil = 391 \text{ iterasi/epoch}, \qquad M_{\text{total}} = 200 \times 391 = 78{,}200 \text{ iterasi}$$
+Dengan ukuran training set $N_{\text{train}} = 50000$ dan batch size $B_{\text{train}} = 128$, jumlah iterasi pembaruan parameter per epoch adalah:
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`main`, `train_epoch`)
-- **Kode Koresponden:**
+$$
+M = \left\lceil \frac{50000}{128} \right\rceil = 391 \text{ iterasi/epoch}, \qquad M_{\text{total}} = 200 \times 391 = 78200 \text{ iterasi}
+$$
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`main`, `train_epoch`)
+
+**Kode Koresponden:**
 
 ```python
 # Default CLI: --epochs 200, batch_size=128 (train), 100 (test)
@@ -661,15 +797,19 @@ for epoch in range(start_epoch, args.epochs):
 
 ### 4.3 Learning Rate & Cosine Annealing Scheduler (Section 4.2.2)
 
-- **Pernyataan di Paper (Sec. 4.2.2):** Paper membandingkan learning rate awal $\eta_0 \in \{0.1, 0.01, 0.001, 0.0001\}$ dan memilih $\eta_0 = 0.1$ sebagai konfigurasi terbaik. Pada kode baseline, $\eta_0 = 0.1$ diturunkan secara halus menggunakan `CosineAnnealingLR` selama $T_{\max} = 200$ epoch.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.2):** Paper membandingkan learning rate awal $\eta_0 \in \lbrace 0.1, 0.01, 0.001, 0.0001 \rbrace$ dan memilih $\eta_0 = 0.1$ sebagai konfigurasi terbaik. Pada kode baseline, $\eta_0 = 0.1$ diturunkan secara halus menggunakan `CosineAnnealingLR` selama $T_{\max} = 200$ epoch.
 
-  $$\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min}) \left(1 + \cos\!\left(\frac{t}{T_{\max}}\pi\right)\right)$$
+**Representasi Matematika:**
 
-  dengan $\eta_{\max} = 0.1$, $\eta_{\min} = 0$, $T_{\max} = 200$, dan $t \in \{0, 1, \dots, 199\}$.
+$$
+\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min}) \left(1 + \cos\left(\frac{t}{T_{\max}}\pi\right)\right)
+$$
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`main`)
-- **Kode Koresponden:**
+dengan $\eta_{\max} = 0.1$, $\eta_{\min} = 0$, $T_{\max} = 200$, dan $t \in \lbrace 0, 1, \dots, 199 \rbrace$.
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`main`)
+
+**Kode Koresponden:**
 
 ```python
 # --lr default 0.1, --epochs default 200
@@ -678,21 +818,29 @@ scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epo
 
 ### 4.4 Optimizer SGD (Section 4.2.3)
 
-- **Pernyataan di Paper (Sec. 4.2.3):** Paper mengevaluasi SGD dan Adam, lalu menunjukkan bahwa SGD memberikan generalisasi lebih baik untuk LMFRNet. Kode baseline menggunakan SGD dengan momentum $\mu = 0.9$ dan weight decay $\lambda = 5 \times 10^{-4}$.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.3):** Paper mengevaluasi SGD dan Adam, lalu menunjukkan bahwa SGD memberikan generalisasi lebih baik untuk LMFRNet. Kode baseline menggunakan SGD dengan momentum $\mu = 0.9$ dan weight decay $\lambda = 5 \times 10^{-4}$.
 
-  Pada langkah optimasi ke-$t$ untuk parameter $\theta_t$:
+**Representasi Matematika:**
 
-  $$g_t = \nabla_{\theta} \mathcal{L}(\theta_t) + \lambda \theta_t$$
+Pada langkah optimasi ke-$t$ untuk parameter $\theta_t$:
 
-  $$v_t = \mu v_{t-1} + g_t$$
+$$
+g_t = \nabla_{\theta} \mathcal{L}(\theta_t) + \lambda \theta_t
+$$
 
-  $$\theta_{t+1} = \theta_t - \eta_t v_t$$
+$$
+v_t = \mu v_{t-1} + g_t
+$$
 
-  dengan $\mu = 0.9$ dan $\lambda = 5 \times 10^{-4}$.
+$$
+\theta_{t+1} = \theta_t - \eta_t v_t
+$$
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`main`)
-- **Kode Koresponden:**
+dengan $\mu = 0.9$ dan $\lambda = 5 \times 10^{-4}$.
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`main`)
+
+**Kode Koresponden:**
 
 ```python
 optimizer = optim.SGD(
@@ -705,15 +853,19 @@ optimizer = optim.SGD(
 
 ### 4.5 Loss Function (Section 4.2.1)
 
-- **Pernyataan di Paper (Sec. 4.2.1):** Training bertujuan meminimalkan loss function klasifikasi multi-kelas pada setiap mini-batch.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.2.1):** Training bertujuan meminimalkan loss function klasifikasi multi-kelas pada setiap mini-batch.
 
-  Cross-Entropy Loss standar (`label_smoothing = 0.0` pada baseline) untuk mini-batch berukuran $B$ dengan logit $\mathbf{o}_n \in \mathbb{R}^K$ dan label benar $y_n \in \{0, \dots, K-1\}$:
+**Representasi Matematika:**
 
-  $$\mathcal{L}_{\text{CE}} = -\frac{1}{B} \sum_{n=1}^{B} \log \frac{\exp(o_{n, y_n})}{\sum_{k=0}^{K-1} \exp(o_{n, k})}$$
+Cross-Entropy Loss standar (`label_smoothing = 0.0` pada baseline) untuk mini-batch berukuran $B$ dengan logit $\mathbf{o}_n \in \mathbb{R}^K$ dan label benar $y_n \in \lbrace 0, \dots, K-1 \rbrace$:
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`main`, `train_epoch`)
-- **Kode Koresponden:**
+$$
+\mathcal{L}_{\text{CE}} = -\frac{1}{B} \sum_{n=1}^{B} \log \frac{\exp(o_{n, y_n})}{\sum_{k=0}^{K-1} \exp(o_{n, k})}
+$$
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`main`, `train_epoch`)
+
+**Kode Koresponden:**
 
 ```python
 criterion = nn.CrossEntropyLoss(label_smoothing=0.0)  # baseline: label_smoothing=0.0
@@ -727,17 +879,23 @@ optimizer.step()
 
 ### 4.6 Profiling Parameter & FLOPs (Section 4.4.1–4.4.2, Table 3 & Table 4)
 
-- **Pernyataan di Paper (Sec. 4.4.1–4.4.2):** Total parameter LMFRNet adalah **`0.52 M`** pada CIFAR-10 (Top-1 `94.60%`, Table 3) dan **`0.56 M`** pada CIFAR-100 (Top-1 `75.82%`, Table 4).
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.4.1–4.4.2):** Total parameter LMFRNet adalah **`0.52 M`** pada CIFAR-10 (Top-1 `94.60%`, Table 3) dan **`0.56 M`** pada CIFAR-100 (Top-1 `75.82%`, Table 4).
 
-  $$P_{\text{total}} = \sum_{\theta \in \Theta} |\theta|$$
+**Representasi Matematika:**
 
-  Hasil verifikasi pada kode baseline:
-  - CIFAR-10 ($K = 10$): $P_{\text{total}} = 520{,}802$ parameter (`0.52 M`), `53.42 M` FLOPs.
-  - CIFAR-100 ($K = 100$): $P_{\text{total}} = 562{,}652$ parameter (`0.56 M`), `53.46 M` FLOPs.
+$$
+P_{\text{total}} = \sum_{\theta \in \Theta} \lvert \theta \rvert
+$$
 
-- **Tautan File:** [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) (blok `__main__`) dan [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`main`)
-- **Kode Koresponden:**
+Hasil verifikasi pada kode baseline:
+
+* CIFAR-10 ($K = 10$): $P_{\text{total}} = 520802$ parameter (`0.52 M`), `53.42 M` FLOPs.
+
+* CIFAR-100 ($K = 100$): $P_{\text{total}} = 562652$ parameter (`0.56 M`), `53.46 M` FLOPs.
+
+**Tautan File:** [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) (blok `__main__`) dan [LMFRNet/main.py](LMFRNet/main.py) (`main`)
+
+**Kode Koresponden:**
 
 ```python
 # Pada LMFRNet/OurLMFRNet.py:
@@ -751,13 +909,17 @@ total_params = sum(p.numel() for p in net.parameters())
 
 ### 4.7 Evaluasi Metrik Top-1 Accuracy & Penyimpanan Checkpoint (Section 4.4)
 
-- **Pernyataan di Paper (Sec. 4.4):** Evaluasi kinerja klasifikasi pada test set diukur menggunakan metrik **Top-1 Accuracy (%)**.
-- **Representasi Matematika:**
+**Pernyataan di Paper (Sec. 4.4):** Evaluasi kinerja klasifikasi pada test set diukur menggunakan metrik **Top-1 Accuracy (%)**.
 
-  $$\hat{y}_n = \arg\max_{k \in \{0, \dots, K-1\}} o_{n, k}, \qquad \text{Acc}_{\text{Top-1}} = \frac{100}{N_{\text{test}}} \sum_{n=1}^{N_{\text{test}}} \mathbb{I}(\hat{y}_n = y_n)$$
+**Representasi Matematika:**
 
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) (`evaluate`, `main`)
-- **Kode Koresponden:**
+$$
+\hat{y}_n = \arg\max_{k \in \lbrace 0, \dots, K-1 \rbrace} o_{n, k}, \qquad \text{Acc}_{\text{Top-1}} = \frac{100}{N_{\text{test}}} \sum_{n=1}^{N_{\text{test}}} \mathbb{I}(\hat{y}_n = y_n)
+$$
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) (`evaluate`, `main`)
+
+**Kode Koresponden:**
 
 ```python
 # Di dalam evaluate():
@@ -775,9 +937,11 @@ if test_top1 > best_acc:
 
 ### 4.8 Entrypoint Program Utama (Section 5 & Dokumentasi)
 
-- **Pernyataan di Paper (Sec. 5):** Kode sumber tersedia secara terbuka di `https://github.com/wgqhandsome/LMFRNet`, dengan `main.py` sebagai program utama untuk menjalankan training dan evaluasi.
-- **Tautan File:** [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) dan [LMFRNet/README.md](https://www.google.com/search?q=LMFRNet%2FREADME.md)
-- **Kode Koresponden:**
+**Pernyataan di Paper (Sec. 5):** Kode sumber tersedia secara terbuka di `https://github.com/wgqhandsome/LMFRNet`, dengan `main.py` sebagai program utama untuk menjalankan training dan evaluasi.
+
+**Tautan File:** [LMFRNet/main.py](LMFRNet/main.py) dan [LMFRNet/README.md](LMFRNet/README.md)
+
+**Kode Koresponden:**
 
 ```python
 if __name__ == '__main__':
@@ -788,20 +952,20 @@ if __name__ == '__main__':
 
 ### A. Ada di Paper, tetapi Tidak Ada di Kode Baseline
 
-| Item di Paper | Lokasi di Paper | Status pada Kode Baseline |
-| :--- | :--- | :--- |
-| **Plain Block (Ablasi tanpa Concatenation)** | Sec. 4.3, Fig. 7b & Fig. 8 (`0.78 M` parameter, Top-1 `66.3%` vs. MF Block `94.6%`) | Tidak diimplementasikan di [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py). |
-| **Optimizer Adam** | Sec. 4.2.3, Fig. 5 & Fig. 6b | [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) hanya mengimplementasikan `optim.SGD`, tanpa opsi `optim.Adam`. |
-| **Dataset MNIST & Fashion-MNIST** | Sec. 3, Sec. 4.4.3 (`99.71%`, 30 epoch), Sec. 4.4.4 (`94.11%`, `0.520 M` parameter, Table 5) | Tidak ada dataloader MNIST/Fashion-MNIST di [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py), dan `StemBlock` di [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) meng-hardcode `3` channel input. |
-| **Model Pembanding SOTA** | Tables 3, 4, 5 (SqueezeNet, ShuffleNet/V2, MobileNet/V2, GoogLeNet, DenseNet121, ResNet50, VGG13, dll.) | Tidak tersedia di repositori ini; komentar atribusi di [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) merujuk ke `kuangliu/pytorch-cifar`. |
-| **Toggle Ablasi Augmentasi Individu** | Sec. 4.2.4 (*Baseline*, *Norm*, *HFlip*, *Crop*, *Cutout* terpisah) | Tidak ada flag CLI terpisah pada baseline [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py); langsung menggunakan strategi gabungan *All*. |
+| Item di Paper | Lokasi di Paper | Status pada Kode Baseline | 
+| ----- | ----- | ----- | 
+| **Plain Block (Ablasi tanpa Concatenation)** | Sec. 4.3, Fig. 7b & Fig. 8 (`0.78 M` parameter, Top-1 `66.3%` vs. MF Block `94.6%`) | Tidak diimplementasikan di [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py). | 
+| **Optimizer Adam** | Sec. 4.2.3, Fig. 5 & Fig. 6b | [LMFRNet/main.py](LMFRNet/main.py) hanya mengimplementasikan `optim.SGD`, tanpa opsi `optim.Adam`. | 
+| **Dataset MNIST & Fashion-MNIST** | Sec. 3, Sec. 4.4.3 (`99.71%`, 30 epoch), Sec. 4.4.4 (`94.11%`, `0.520 M` parameter, Table 5) | Tidak ada dataloader MNIST/Fashion-MNIST di [LMFRNet/main.py](LMFRNet/main.py), dan `StemBlock` di [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) meng-hardcode `3` channel input. | 
+| **Model Pembanding SOTA** | Tables 3, 4, 5 (SqueezeNet, ShuffleNet/V2, MobileNet/V2, GoogLeNet, DenseNet121, ResNet50, VGG13, dll.) | Tidak tersedia di repositori ini; komentar atribusi di [LMFRNet/main.py](LMFRNet/main.py) merujuk ke `kuangliu/pytorch-cifar`. | 
+| **Toggle Ablasi Augmentasi Individu** | Sec. 4.2.4 (*Baseline*, *Norm*, *HFlip*, *Crop*, *Cutout* terpisah) | Tidak ada flag CLI terpisah pada baseline [LMFRNet/main.py](LMFRNet/main.py); langsung menggunakan strategi gabungan *All*. | 
 
 ### B. Ada di Kode Baseline, tetapi Tidak Dijelaskan Eksplisit di Paper
 
-| Detail pada Kode Baseline | Tautan File | Keterangan Perbedaan |
-| :--- | :--- | :--- |
-| **`CosineAnnealingLR`, `momentum=0.9`, `weight_decay=5e-4`, `batch_size=128/100`** | [LMFRNet/main.py](https://www.google.com/search?q=LMFRNet%2Fmain.py) | Aktif secara default di kode baseline, tetapi tidak dicantumkan secara eksplisit dalam teks paper. |
-| **`ConvNormAct` pada Setiap Cabang MF Block & Transisi** | [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) | Fig. 1d paper hanya menuliskan `Conv, 1×1` dan `Conv, 3×3`, sedangkan di kode setiap konvolusi dibungkus `Conv2d(bias=False) -> BatchNorm2d -> ReLU`. |
-| **Perbedaan `bias` pada `StemBlock` vs. `ConvNormAct`** | [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) | `StemBlock` memakai `bias=True` (default PyTorch), sedangkan `ConvNormAct` secara eksplisit memakai `bias=False`. |
-| **Inisialisasi Bobot (`_initialize_weights`)** | [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) | Tidak dibahas di paper, tetapi kode menginisialisasi `Conv2d` dengan $\mathcal{N}(0, \sqrt{2 / (k_h k_w C_{\text{out}})})$, `BatchNorm2d` dengan $(1, 0)$, dan `Linear` dengan $\mathcal{N}(0, 0.01)$. |
-| **Penamaan Kelas Modul** | [LMFRNet/OurLMFRNet.py](https://www.google.com/search?q=LMFRNet%2FOurLMFRNet.py) | Istilah **MF Block** (Multi-Feature Block) di paper dinamai `MMConv` (satu unit blok) dan `MMBlock` (tumpukan blok per stage) di kode sumber. |
+| Detail pada Kode Baseline | Tautan File | Keterangan Perbedaan | 
+| ----- | ----- | ----- | 
+| **`CosineAnnealingLR`, `momentum=0.9`, `weight_decay=5e-4`, `batch_size=128/100`** | [LMFRNet/main.py](LMFRNet/main.py) | Aktif secara default di kode baseline, tetapi tidak dicantumkan secara eksplisit dalam teks paper. | 
+| **`ConvNormAct` pada Setiap Cabang MF Block & Transisi** | [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) | Fig. 1d paper hanya menuliskan `Conv, 1×1` dan `Conv, 3×3`, sedangkan di kode setiap konvolusi dibungkus `Conv2d(bias=False) -> BatchNorm2d -> ReLU`. | 
+| **Perbedaan `bias` pada `StemBlock` vs. `ConvNormAct`** | [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) | `StemBlock` memakai `bias=True` (default PyTorch), sedangkan `ConvNormAct` secara eksplisit memakai `bias=False`. | 
+| **Inisialisasi Bobot (`_initialize_weights`)** | [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) | Tidak dibahas di paper, tetapi kode menginisialisasi `Conv2d` dengan distribusi normal He fan-out (lihat Sec. 2.6), `BatchNorm2d` dengan $(1, 0)$, dan `Linear` dengan $\mathcal{N}(0, 0.01)$. | 
+| **Penamaan Kelas Modul** | [LMFRNet/OurLMFRNet.py](LMFRNet/OurLMFRNet.py) | Istilah **MF Block** (Multi-Feature Block) di paper dinamai `MMConv` (satu unit blok) dan `MMBlock` (tumpukan blok per stage) di kode sumber. | 
