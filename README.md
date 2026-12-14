@@ -32,6 +32,7 @@ pip install -r requirements.txt             # CPU
 pip install -r requirements-cuda.txt        # NVIDIA CUDA 13.2 upstream
 pip install -r requirements-rocm-rdna2.txt  # AMD ROCm 7.2 / RDNA2 (Linux)
 pip install -r requirements-mps.txt         # Apple Silicon MPS (macOS)
+```
 
 ```bash
 python LMFRNet/main.py
@@ -42,6 +43,7 @@ python LMFRNet/main.py
 ```bash
 python LMFRNet/main.py --data-dir ./data --checkpoint-dir ./checkpoint --lr 0.1
 python LMFRNet/main.py --resume
+python LMFRNet/main.py --list-experiments
 ```
 
 ### Cek FLOPs & Parameter
@@ -49,6 +51,10 @@ python LMFRNet/main.py --resume
 ```bash
 uv run --no-sync python LMFRNet/OurLMFRNet.py
 ```
+
+## Eksperimen
+
+Ringkasan seluruh eksperimen (SiLU, Label Smoothing, Depthwise Separable Convolution, Squeeze-and-Excitation, dan Growth Rate `g=16`), perintah menjalankan preset `--experiment`, serta perbandingan hasil & *trade-off* tersedia di [`EXPERIMENT.md`](./EXPERIMENT.md).
 
 ## Attribution
 
