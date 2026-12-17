@@ -1,8 +1,16 @@
 # deep-learning-tubes
 
+Reimplementasi dan eksperimen modifikasi **LMFRNet** (*Wan & Yao, Electronics 2024*) pada *dataset* CIFAR-10 dan CIFAR-100 menggunakan PyTorch.
+
+## Dokumentasi
+
+- [`PAPER2CODE.md`](./PAPER2CODE.md) — pemetaan komponen arsitektur, persamaan matematika, *pipeline* pelatihan, serta analisis *gap* antara paper LMFRNet terhadap kode *baseline* asli.
+- [`EXPERIMENT.md`](./EXPERIMENT.md) — daftar *preset* `--experiment` (SiLU, *Label Smoothing*, *Depthwise Separable Convolution*, *Squeeze-and-Excitation*, *Growth Rate* `g=16`, dan *Block Config* `[2,3,5,2]`), perintah eksekusi, serta perbandingan hasil dan *trade-off*.
+- [`ATTRIBUTION.md`](./ATTRIBUTION.md) — detail atribusi kode *upstream* dan sitasi paper.
+
 ## Setup & Run
 
-Pilih satu backend sesuai hardware: `cpu`, `cuda` (NVIDIA CUDA 13.2 upstream), `rocm-rdna2` (AMD ROCm 7.2 / gfx1030, Linux), atau `mps` (Apple Silicon, macOS).
+Pilih satu *backend* sesuai *hardware*: `cpu`, `cuda` (NVIDIA CUDA 13.2 *upstream*), `rocm-rdna2` (AMD ROCm 7.2 / gfx1030, Linux), atau `mps` (Apple Silicon, macOS).
 
 ### uv
 
@@ -52,9 +60,10 @@ python LMFRNet/main.py --list-experiments
 uv run --no-sync python LMFRNet/OurLMFRNet.py
 ```
 
-## Eksperimen
+## Struktur Repositori
 
-Ringkasan seluruh eksperimen (SiLU, Label Smoothing, Depthwise Separable Convolution, Squeeze-and-Excitation, dan Growth Rate `g=16`), perintah menjalankan preset `--experiment`, serta perbandingan hasil & *trade-off* tersedia di [`EXPERIMENT.md`](./EXPERIMENT.md).
+- [`LMFRNet/`](./LMFRNet) — implementasi *baseline* (`OurLMFRNet.py`, `main.py`, `util/`, `utils.py`), modul eksperimen (`experiments/`), dan skrip visualisasi (`plot_results.py`).
+- [`result/`](./result) — artefak hasil pelatihan (`history.csv`, `summary.json`, *checkpoint*, *notebook*, dan grafik).
 
 ## Attribution
 
